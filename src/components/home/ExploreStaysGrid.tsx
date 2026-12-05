@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import Reveal from "@/components/ui/Reveal";
 import StayCard from "@/components/StayCard";
 import { ArrowRight } from "lucide-react";
+import { compareStaysHighToLow } from "@/utils/staySorting";
 
 type Stay = {
   id: string;
@@ -15,6 +16,8 @@ type Stay = {
   bed: string;
   guests: string;
   pricePerNight?: string;
+  propertyType?: string;
+  category?: string;
   location?: string;
   images?: string[];
   featuredOnHome?: boolean;
@@ -35,7 +38,8 @@ export default function ExploreStaysGrid({
       .then((r) => (r.ok ? r.json() : []))
       .then((data: Stay[]) => {
         const featured = data.filter((s) => s.featuredOnHome !== false);
-        setStays(featured.length > 0 ? featured : data);
+        const list = (featured.length > 0 ? featured : data).slice().sort(compareStaysHighToLow);
+        setStays(list);
         setLoading(false);
       })
       .catch(() => setLoading(false));

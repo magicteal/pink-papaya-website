@@ -1,6 +1,7 @@
 "use client";
 
-import { SlidersHorizontal } from "lucide-react";
+import { useState } from "react";
+import { ChevronDown, SlidersHorizontal, X } from "lucide-react";
 import { cn } from "@/utils/utils";
 
 type PropertyType = { id: string; name: string };
@@ -23,15 +24,55 @@ type FilterBarProps = {
   className?: string;
 };
 
-function Divider() {
-  return <div className="h-px bg-neutral-200" />;
-}
+const BEDROOM_OPTIONS = [
+  { label: "Any", value: 1 },
+  { label: "2+ BHK", value: 2 },
+  { label: "3+ BHK", value: 3 },
+  { label: "4+ BHK", value: 4 },
+];
 
-function SectionLabel({ children }: { children: React.ReactNode }) {
+const REGION_IDS = new Set(["north-goa", "south-goa"]);
+
+function FilterSection({
+  title,
+  activeCount = 0,
+  defaultOpen = true,
+  children,
+}: {
+  title: string;
+  activeCount?: number;
+  defaultOpen?: boolean;
+  children: React.ReactNode;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
+
   return (
-    <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-neutral-400 font-bricolage mb-3">
-      {children}
-    </p>
+    <div className="border-t border-neutral-200/80 py-4 first:border-t-0 first:pt-0 last:pb-0">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className="w-full flex items-center justify-between text-left group cursor-pointer"
+        aria-expanded={open}
+      >
+        <span className="flex items-center gap-2">
+          <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#16323C] font-bricolage">
+            {title}
+          </span>
+          {activeCount > 0 && (
+            <span className="inline-flex items-center justify-center h-4 min-w-4 px-1.5 rounded-full bg-[#C07A5A] text-white text-[10px] font-bold font-bricolage">
+              {activeCount}
+            </span>
+          )}
+        </span>
+        <ChevronDown
+          className={cn(
+            "w-4 h-4 text-neutral-400 group-hover:text-[#16323C] transition-transform duration-200",
+            open ? "rotate-180" : "rotate-0"
+          )}
+        />
+      </button>
+      {open && <div className="mt-3.5">{children}</div>}
+    </div>
   );
 }
 
@@ -50,11 +91,18 @@ export default function FilterBar({
   onClearFilters,
   className,
 }: FilterBarProps) {
-  const hasActive =
-    (selectedPropertyType && selectedPropertyType !== "all-homes") ||
-    selectedBedrooms > 1 ||
-    selectedLocations.length > 0 ||
-    selectedCollections.length > 0;
+  const isPropertyTypeActive =
+    Boolean(selectedPropertyType) && selectedPropertyType !== "all-homes";
+
+  const activeCount = [
+    isPropertyTypeActive,
+    selectedBedrooms > 1,
+    selectedLocations.length > 0,
+    selectedCollections.length > 0,
+  ].filter(Boolean).length;
+
+  const regionLocations = locations.filter((l) => REGION_IDS.has(l.id.toLowerCase()));
+  const neighborhoodLocations = locations.filter((l) => !REGION_IDS.has(l.id.toLowerCase()));
 
   function toggleLocation(id: string) {
     onLocationsChange(
@@ -73,153 +121,204 @@ export default function FilterBar({
   }
 
   return (
-    <div className={cn("bg-white", className)}>
+    <div
+      className={cn(
+        "rounded-2xl border border-neutral-200/90 bg-[#FDFAF6]/75 p-5 shadow-[0_1px_3px_rgba(22,50,60,0.04)]",
+        className
+      )}
+    >
       {/* Header */}
-      <div className="flex items-center justify-between pb-4">
+      <div className="flex items-center justify-between pb-4 mb-4 border-b border-neutral-200/80">
         <div className="flex items-center gap-2">
-          <SlidersHorizontal className="w-4 h-4 text-neutral-700" strokeWidth={2} />
-          <span className="font-semibold text-[15px] text-neutral-900 font-bricolage">Filters</span>
+          <SlidersHorizontal className="w-4 h-4 text-[#16323C]" strokeWidth={2} />
+          <span className="font-semibold text-[15px] text-[#16323C] font-bricolage">
+            Filters
+          </span>
+          {activeCount > 0 && (
+            <span className="inline-flex items-center justify-center h-5 min-w-5 px-1.5 rounded-full bg-[#16323C] text-white text-[10px] font-bold font-bricolage">
+              {activeCount}
+            </span>
+          )}
         </div>
-        {hasActive && (
+        {activeCount > 0 && (
           <button
+            type="button"
             onClick={onClearFilters}
-            className="text-[11px] font-semibold uppercase tracking-wider text-[#9A6648] hover:text-[#7a4f34] transition-colors font-bricolage"
+            className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-[#C07A5A] hover:text-[#9E3B09] transition-colors font-bricolage cursor-pointer"
           >
+            <X className="w-3 h-3" />
             Clear all
           </button>
         )}
       </div>
 
-      <Divider />
-
       {/* Property Type */}
-      <div className="py-5">
-        <SectionLabel>Property Type</SectionLabel>
-        <div className="space-y-2.5">
+      <FilterSection title="Property Type" activeCount={isPropertyTypeActive ? 1 : 0}>
+        <div className="flex flex-wrap gap-2">
           {propertyTypes.map((pt) => {
-            const active = selectedPropertyType === pt.id || (!selectedPropertyType && pt.id === "all-homes");
+            const active =
+              selectedPropertyType === pt.id ||
+              (!selectedPropertyType && pt.id === "all-homes");
             return (
-              <label
+              <button
                 key={pt.id}
-                className="flex items-center gap-2.5 cursor-pointer group"
+                type="button"
+                onClick={() => onPropertyTypeChange(pt.id === "all-homes" ? "" : pt.id)}
+                className={cn(
+                  "px-3.5 py-1.5 rounded-full text-xs font-bricolage font-medium transition-all cursor-pointer",
+                  active
+                    ? "bg-[#16323C] text-white shadow-xs"
+                    : "bg-white text-[#16323C]/80 border border-neutral-200 hover:border-[#16323C]/40"
+                )}
               >
-                <span
-                  className={cn(
-                    "flex-shrink-0 w-[18px] h-[18px] rounded-full border-2 flex items-center justify-center transition-colors",
-                    active
-                      ? "border-neutral-900 bg-neutral-900"
-                      : "border-neutral-300 bg-white group-hover:border-neutral-500"
-                  )}
-                >
-                  {active && <span className="w-[6px] h-[6px] rounded-full bg-white" />}
-                </span>
-                <input
-                  type="radio"
-                  name="propertyType"
-                  value={pt.id}
-                  checked={active}
-                  onChange={() => onPropertyTypeChange(pt.id === "all-homes" ? "" : pt.id)}
-                  className="sr-only"
-                />
-                <span className={cn("text-[13.5px] font-bricolage", active ? "text-neutral-900 font-medium" : "text-neutral-600")}>
-                  {pt.name}
-                </span>
-              </label>
+                {pt.name}
+              </button>
             );
           })}
         </div>
-      </div>
+      </FilterSection>
 
-      <Divider />
-
-      {/* Number of Bedrooms */}
-      <div className="py-5">
-        <SectionLabel>Number of Bedrooms</SectionLabel>
-        <div className="flex items-center gap-4">
-          <button
-            onClick={() => onBedroomsChange(Math.max(1, selectedBedrooms - 1))}
-            className="w-7 h-7 rounded-full border border-neutral-300 flex items-center justify-center text-neutral-600 hover:border-neutral-500 hover:text-neutral-900 transition-colors text-base leading-none"
-            aria-label="Decrease bedrooms"
-          >
-            −
-          </button>
-          <span className="text-[15px] font-medium text-neutral-900 font-bricolage w-4 text-center">
-            {selectedBedrooms}
-          </span>
-          <button
-            onClick={() => onBedroomsChange(selectedBedrooms + 1)}
-            className="w-7 h-7 rounded-full border border-neutral-300 flex items-center justify-center text-neutral-600 hover:border-neutral-500 hover:text-neutral-900 transition-colors text-base leading-none"
-            aria-label="Increase bedrooms"
-          >
-            +
-          </button>
+      {/* Bedrooms (BHK) */}
+      <FilterSection title="Bedrooms" activeCount={selectedBedrooms > 1 ? 1 : 0}>
+        <div className="grid grid-cols-4 gap-1.5">
+          {BEDROOM_OPTIONS.map((opt) => {
+            const active =
+              opt.value === 1 ? selectedBedrooms <= 1 : selectedBedrooms === opt.value;
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => onBedroomsChange(opt.value)}
+                className={cn(
+                  "py-1.5 px-2 rounded-lg text-xs font-bricolage font-medium text-center transition-all cursor-pointer",
+                  active
+                    ? "bg-[#16323C] text-white shadow-xs"
+                    : "bg-white text-[#16323C]/80 border border-neutral-200 hover:border-[#16323C]/40"
+                )}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
         </div>
-      </div>
-
-      <Divider />
+      </FilterSection>
 
       {/* Goa Locations */}
       {locations.length > 0 && (
-        <>
-          <div className="py-5">
-            <SectionLabel>Goa Locations</SectionLabel>
-            <div className="space-y-2.5">
-              {locations.map((loc) => {
-                const checked = selectedLocations.includes(loc.id);
-                return (
-                  <label key={loc.id} className="flex items-center gap-2.5 cursor-pointer group">
-                    <span
+        <FilterSection title="Goa Locations" activeCount={selectedLocations.length}>
+          {regionLocations.length > 0 && (
+            <div className="mb-3.5">
+              <p className="text-[10px] font-medium uppercase tracking-[0.12em] text-neutral-400 font-bricolage mb-2">
+                Region
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {regionLocations.map((loc) => {
+                  const checked = selectedLocations.includes(loc.id);
+                  return (
+                    <button
+                      key={loc.id}
+                      type="button"
+                      onClick={() => toggleLocation(loc.id)}
                       className={cn(
-                        "flex-shrink-0 w-[16px] h-[16px] rounded-sm border-2 flex items-center justify-center transition-colors",
+                        "px-3 py-1.5 rounded-full text-xs font-bricolage font-medium transition-all cursor-pointer",
                         checked
-                          ? "border-neutral-900 bg-neutral-900"
-                          : "border-neutral-300 bg-white group-hover:border-neutral-500"
+                          ? "bg-[#16323C] text-white shadow-xs"
+                          : "bg-white text-[#16323C]/80 border border-neutral-200 hover:border-[#16323C]/40"
                       )}
                     >
-                      {checked && (
-                        <svg width="9" height="7" viewBox="0 0 9 7" fill="none">
-                          <path d="M1 3.5L3.5 6L8 1" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                        </svg>
-                      )}
-                    </span>
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      onChange={() => toggleLocation(loc.id)}
-                      className="sr-only"
-                    />
-                    <span className={cn("text-[13.5px] font-bricolage", checked ? "text-neutral-900 font-medium" : "text-neutral-600")}>
                       {loc.name}
-                    </span>
-                  </label>
-                );
-              })}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </div>
-          <Divider />
-        </>
+          )}
+
+          {neighborhoodLocations.length > 0 && (
+            <div>
+              <p className="text-[10px] font-medium uppercase tracking-[0.12em] text-neutral-400 font-bricolage mb-2">
+                Neighbourhoods
+              </p>
+              <div className="grid grid-cols-2 gap-x-2 gap-y-2">
+                {neighborhoodLocations.map((loc) => {
+                  const checked = selectedLocations.includes(loc.id);
+                  return (
+                    <label
+                      key={loc.id}
+                      className="flex items-center gap-2 cursor-pointer group min-w-0"
+                    >
+                      <span
+                        className={cn(
+                          "flex-shrink-0 w-[15px] h-[15px] rounded-[4px] border flex items-center justify-center transition-colors",
+                          checked
+                            ? "border-[#16323C] bg-[#16323C]"
+                            : "border-neutral-300 bg-white group-hover:border-[#16323C]/60"
+                        )}
+                      >
+                        {checked && (
+                          <svg width="9" height="7" viewBox="0 0 9 7" fill="none">
+                            <path
+                              d="M1 3.5L3.5 6L8 1"
+                              stroke="white"
+                              strokeWidth="1.5"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            />
+                          </svg>
+                        )}
+                      </span>
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => toggleLocation(loc.id)}
+                        className="sr-only"
+                      />
+                      <span
+                        className={cn(
+                          "text-[12.5px] font-bricolage truncate",
+                          checked ? "text-[#16323C] font-medium" : "text-neutral-600 group-hover:text-[#16323C]"
+                        )}
+                        title={loc.name}
+                      >
+                        {loc.name}
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </FilterSection>
       )}
 
       {/* Collections */}
       {collections.length > 0 && (
-        <div className="py-5">
-          <SectionLabel>Collections</SectionLabel>
-          <div className="space-y-2.5">
+        <FilterSection title="Collections" activeCount={selectedCollections.length}>
+          <div className="space-y-2">
             {collections.map((col) => {
               const checked = selectedCollections.includes(col.id);
               return (
-                <label key={col.id} className="flex items-center gap-2.5 cursor-pointer group">
+                <label
+                  key={col.id}
+                  className="flex items-center gap-2.5 cursor-pointer group"
+                >
                   <span
                     className={cn(
-                      "flex-shrink-0 w-[16px] h-[16px] rounded-sm border-2 flex items-center justify-center transition-colors",
+                      "flex-shrink-0 w-[15px] h-[15px] rounded-[4px] border flex items-center justify-center transition-colors",
                       checked
-                        ? "border-neutral-900 bg-neutral-900"
-                        : "border-neutral-300 bg-white group-hover:border-neutral-500"
+                        ? "border-[#16323C] bg-[#16323C]"
+                        : "border-neutral-300 bg-white group-hover:border-[#16323C]/60"
                     )}
                   >
                     {checked && (
                       <svg width="9" height="7" viewBox="0 0 9 7" fill="none">
-                        <path d="M1 3.5L3.5 6L8 1" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                        <path
+                          d="M1 3.5L3.5 6L8 1"
+                          stroke="white"
+                          strokeWidth="1.5"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
                       </svg>
                     )}
                   </span>
@@ -229,14 +328,19 @@ export default function FilterBar({
                     onChange={() => toggleCollection(col.id)}
                     className="sr-only"
                   />
-                  <span className={cn("text-[13.5px] font-bricolage", checked ? "text-neutral-900 font-medium" : "text-neutral-600")}>
+                  <span
+                    className={cn(
+                      "text-[13px] font-bricolage",
+                      checked ? "text-[#16323C] font-medium" : "text-neutral-600 group-hover:text-[#16323C]"
+                    )}
+                  >
                     {col.name}
                   </span>
                 </label>
               );
             })}
           </div>
-        </div>
+        </FilterSection>
       )}
     </div>
   );

@@ -5,6 +5,11 @@ import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { SlidersHorizontal, X } from "lucide-react";
 import StayCard from "./StayCard";
 import FilterBar from "./FilterBar";
+import {
+  groupStaysByCategory,
+  parseBedCount,
+  type StayCategoryKey,
+} from "@/utils/staySorting";
 
 type Stay = {
   id: string;
@@ -44,6 +49,7 @@ export default function StaysGridWithFilters({ stays, locations, propertyTypes, 
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [activeCategoryTab, setActiveCategoryTab] = useState<"all" | StayCategoryKey>("all");
 
   const selectedPropertyType = searchParams.get("type") || "";
   const selectedBedrooms = parseInt(searchParams.get("bedrooms") || "1", 10);
@@ -90,6 +96,7 @@ export default function StaysGridWithFilters({ stays, locations, propertyTypes, 
   };
 
   const handleClearFilters = () => {
+    setActiveCategoryTab("all");
     router.push(pathname, { scroll: false });
     setMobileFiltersOpen(false);
   };
@@ -115,7 +122,7 @@ export default function StaysGridWithFilters({ stays, locations, propertyTypes, 
 
     // 2. Number of Bedrooms filter
     if (selectedBedrooms > 1) {
-      filtered = filtered.filter((s) => parseBedrooms(s.bed) >= selectedBedrooms);
+      filtered = filtered.filter((s) => parseBedCount(s.bed) >= selectedBedrooms);
     }
 
     // 3. Guests filter
@@ -194,6 +201,17 @@ export default function StaysGridWithFilters({ stays, locations, propertyTypes, 
     locations,
   ]);
 
+  const groupedCategories = useMemo(
+    () => groupStaysByCategory(filteredStays),
+    [filteredStays]
+  );
+
+  const visibleGroups = useMemo(() => {
+    if (activeCategoryTab === "all") return groupedCategories;
+    const match = groupedCategories.filter((g) => g.key === activeCategoryTab);
+    return match.length > 0 ? match : groupedCategories;
+  }, [groupedCategories, activeCategoryTab]);
+
   const activeFilterCount = [
     selectedPropertyType &&
       selectedPropertyType !== "all-homes" &&
@@ -226,8 +244,8 @@ export default function StaysGridWithFilters({ stays, locations, propertyTypes, 
         </p>
       </div>
 
-      <aside className={`w-full lg:w-[250px] xl:w-[270px] shrink-0 ${mobileFiltersOpen ? "block" : "hidden"} lg:block`}>
-        <div className="sticky top-24">
+      <aside className={`w-full lg:w-[270px] xl:w-[290px] shrink-0 ${mobileFiltersOpen ? "block" : "hidden"} lg:block`}>
+        <div className="sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto pr-1">
           <FilterBar
             propertyTypes={propertyTypes}
             locations={locations}
@@ -246,44 +264,97 @@ export default function StaysGridWithFilters({ stays, locations, propertyTypes, 
       </aside>
 
       <div className="flex-1 min-w-0 w-full">
-        <div className="hidden lg:flex items-center justify-between mb-8">
-          <div className="font-bricolage text-[11px] font-semibold text-[#C07A5A] uppercase tracking-[0.18em]">
-            Showing {filteredStays.length} {filteredStays.length === 1 ? "stay" : "stays"}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
+          <div className="hidden lg:block font-bricolage text-[11px] font-semibold text-[#C07A5A] uppercase tracking-[0.18em]">
+            Showing {filteredStays.length} {filteredStays.length === 1 ? "stay" : "stays"} · High to Low
           </div>
-        </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-6 xl:gap-7">
-          {filteredStays.length > 0 ? (
-            filteredStays.map((s) => (
-              <StayCard
-                key={s.id}
-                title={s.title}
-                imageUrl={s.imageUrl}
-                images={s.images}
-                area={s.area}
-                bed={s.bed}
-                guests={s.guests}
-                href={`/stays/${s.id}`}
-                pricePerNight={s.pricePerNight}
-                location={s.location}
-                amenities={s.amenities}
-              />
-            ))
-          ) : (
-            <div className="col-span-full bg-neutral-50 rounded-2xl border-2 border-dashed border-neutral-200 py-20 text-center">
-              <div className="max-w-xs mx-auto">
-                <p className="text-xl font-playfair italic font-normal text-[#16323C] mb-2">No stays match your criteria</p>
-                <p className="text-sm font-bricolage text-[#16323C]/70 mb-6 leading-relaxed">Try adjusting your filters to find your perfect stay.</p>
-                <button
-                  onClick={handleClearFilters}
-                  className="px-7 py-2.5 bg-[#16323C] text-white rounded-full font-bricolage text-xs uppercase tracking-[0.15em] font-semibold hover:bg-[#C07A5A] transition-colors cursor-pointer"
-                >
-                  Clear all filters
-                </button>
-              </div>
+          {groupedCategories.length > 1 && (
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setActiveCategoryTab("all")}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-bricolage font-medium transition-colors cursor-pointer ${
+                  activeCategoryTab === "all"
+                    ? "bg-[#16323C] text-white"
+                    : "bg-[#FDFAF6] text-[#16323C]/80 border border-neutral-200 hover:border-[#16323C]/40"
+                }`}
+              >
+                All ({filteredStays.length})
+              </button>
+              {groupedCategories.map((group) => {
+                const isSelected = activeCategoryTab === group.key;
+                return (
+                  <button
+                    key={group.key}
+                    type="button"
+                    onClick={() => setActiveCategoryTab(group.key)}
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-bricolage font-medium transition-colors cursor-pointer ${
+                      isSelected
+                        ? "bg-[#16323C] text-white"
+                        : "bg-[#FDFAF6] text-[#16323C]/80 border border-neutral-200 hover:border-[#16323C]/40"
+                    }`}
+                  >
+                    {group.label} ({group.stays.length})
+                  </button>
+                );
+              })}
             </div>
           )}
         </div>
+
+        {visibleGroups.length > 0 ? (
+          <div className="space-y-12">
+            {visibleGroups.map((group) => (
+              <section key={group.key} aria-labelledby={`stay-category-${group.key}`}>
+                <div className="flex items-baseline justify-between border-b border-neutral-200 pb-3 mb-6">
+                  <div className="flex items-baseline gap-3">
+                    <h2
+                      id={`stay-category-${group.key}`}
+                      className="font-playfair italic font-normal text-2xl sm:text-[28px] text-[#16323C] tracking-tight"
+                    >
+                      {group.label}
+                    </h2>
+                    <span className="font-bricolage text-xs font-medium text-[#C07A5A] uppercase tracking-[0.14em]">
+                      {group.stays.length} {group.stays.length === 1 ? "stay" : "stays"}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-6 xl:gap-7">
+                  {group.stays.map((s) => (
+                    <StayCard
+                      key={s.id}
+                      title={s.title}
+                      imageUrl={s.imageUrl}
+                      images={s.images}
+                      area={s.area}
+                      bed={s.bed}
+                      guests={s.guests}
+                      href={`/stays/${s.id}`}
+                      pricePerNight={s.pricePerNight}
+                      location={s.location}
+                      amenities={s.amenities}
+                    />
+                  ))}
+                </div>
+              </section>
+            ))}
+          </div>
+        ) : (
+          <div className="bg-neutral-50 rounded-2xl border-2 border-dashed border-neutral-200 py-20 text-center">
+            <div className="max-w-xs mx-auto">
+              <p className="text-xl font-playfair italic font-normal text-[#16323C] mb-2">No stays match your criteria</p>
+              <p className="text-sm font-bricolage text-[#16323C]/70 mb-6 leading-relaxed">Try adjusting your filters to find your perfect stay.</p>
+              <button
+                onClick={handleClearFilters}
+                className="px-7 py-2.5 bg-[#16323C] text-white rounded-full font-bricolage text-xs uppercase tracking-[0.15em] font-semibold hover:bg-[#C07A5A] transition-colors cursor-pointer"
+              >
+                Clear all filters
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
