@@ -457,36 +457,13 @@ export default function StayGallery({
               </motion.p>
             )}
 
-            {/* Key facts — phones: three separate items, each an icon badge with the figure beside it */}
-            {facts.length > 0 && (
-              <motion.ul
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.7, delay: 0.5, ease: EASE }}
-                className="sm:hidden mt-4 grid gap-2 font-sans"
-                style={{ gridTemplateColumns: `repeat(${facts.length}, minmax(0, 1fr))` }}
-              >
-                {facts.map((h) => (
-                  <li key={h.label} className="flex items-center gap-2.5 min-w-0">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] bg-gradient-to-br from-[var(--color-blush)] to-[#FBEDE6] text-[var(--color-papaya-deep)] ring-1 ring-[var(--color-papaya)]/15 shadow-[0_6px_14px_-8px_rgba(196,112,79,0.6)] [&_svg]:h-[18px] [&_svg]:w-[18px]">
-                      {h.icon}
-                    </span>
-                    <span className="flex min-w-0 flex-col">
-                      <span className="font-display text-[20px] leading-none text-[var(--color-ink)] truncate">{h.value}</span>
-                      <span className="mt-1 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[var(--color-muted)] truncate">{h.label}</span>
-                    </span>
-                  </li>
-                ))}
-              </motion.ul>
-            )}
-
-            {/* Key facts — larger screens: inline row */}
+            {/* Key facts — one inline row of round icons with the figure beside it, on every screen size */}
             {facts.length > 0 && (
               <motion.ul
                 initial="hidden"
                 animate="show"
                 transition={{ staggerChildren: 0.08, delayChildren: 0.5 }}
-                className="hidden sm:flex mt-5 flex-wrap items-center gap-x-6 gap-y-3 font-sans"
+                className="flex mt-4 sm:mt-5 flex-wrap items-center gap-x-4 sm:gap-x-6 gap-y-2.5 sm:gap-y-3 font-sans"
               >
                 {facts.map((h) => (
                   <motion.li
@@ -497,7 +474,7 @@ export default function StayGallery({
                     <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[var(--color-blush)] to-[#FBEDE6] text-[var(--color-papaya-deep)] ring-1 ring-[var(--color-papaya)]/15">
                       {h.icon}
                     </span>
-                    <span className="text-[16px] leading-tight text-[var(--color-ink-soft)]">
+                    <span className="text-[15px] sm:text-[16px] leading-tight text-[var(--color-ink-soft)] whitespace-nowrap">
                       <span className="font-medium text-[var(--color-ink)]">{h.value}</span> {h.label}
                     </span>
                   </motion.li>
