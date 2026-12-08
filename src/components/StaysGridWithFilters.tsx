@@ -1,8 +1,9 @@
 "use client";
 
 import { useMemo, useCallback, useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
-import { useRouter, usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { SlidersHorizontal, X, SearchX } from "lucide-react";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -43,7 +44,6 @@ function parseBedrooms(bed: string): number {
 }
 
 export default function StaysGridWithFilters({ stays, locations, propertyTypes, collections }: Props) {
-  const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
@@ -73,14 +73,16 @@ export default function StaysGridWithFilters({ stays, locations, propertyTypes, 
         if (v) params.set(k, v);
         else params.delete(k);
       }
-      router.push(`${pathname}?${params.toString()}`, { scroll: false });
+      // Filtering happens in the browser, so update the URL in place: no server round trip,
+      // and a tap shows its result at once (useSearchParams follows replaceState).
+      const qs = params.toString();
+      window.history.replaceState(null, "", qs ? `${pathname}?${qs}` : pathname);
     },
-    [searchParams, pathname, router]
+    [searchParams, pathname]
   );
 
   const handlePropertyType = (id: string) => {
     updateParam({ type: id });
-    setMobileFiltersOpen(false);
   };
 
   const handleBedrooms = (val: number) => {
@@ -96,8 +98,7 @@ export default function StaysGridWithFilters({ stays, locations, propertyTypes, 
   };
 
   const handleClearFilters = () => {
-    router.push(pathname, { scroll: false });
-    setMobileFiltersOpen(false);
+    window.history.replaceState(null, "", pathname);
   };
 
   const filteredStays = useMemo(() => {
@@ -211,13 +212,25 @@ export default function StaysGridWithFilters({ stays, locations, propertyTypes, 
     selectedCollections.length > 0,
   ].filter(Boolean).length;
 
-  // Lock page scroll while the mobile filter sheet is open.
+  // While the mobile filter sheet is open: lock the page behind it, hide the floating
+  // WhatsApp button (it keys off data-pp-sheet) and let Escape close it.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
   useEffect(() => {
     if (!mobileFiltersOpen) return;
-    const prev = document.body.style.overflow;
+    const html = document.documentElement;
+    const prevHtml = html.style.overflow;
+    const prevBody = document.body.style.overflow;
+    html.style.overflow = "hidden";
     document.body.style.overflow = "hidden";
+    html.setAttribute("data-pp-sheet", "");
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMobileFiltersOpen(false);
+    window.addEventListener("keydown", onKey);
     return () => {
-      document.body.style.overflow = prev;
+      html.style.overflow = prevHtml;
+      document.body.style.overflow = prevBody;
+      html.removeAttribute("data-pp-sheet");
+      window.removeEventListener("keydown", onKey);
     };
   }, [mobileFiltersOpen]);
 
@@ -227,7 +240,7 @@ export default function StaysGridWithFilters({ stays, locations, propertyTypes, 
     setVisibleCount(PAGE);
   }, [filterKey]);
 
-  const filterPanel = (
+  const renderFilterPanel = (onClose?: () => void, className = "w-full") => (
     <FilterBar
       propertyTypes={propertyTypes}
       locations={locations}
@@ -241,7 +254,8 @@ export default function StaysGridWithFilters({ stays, locations, propertyTypes, 
       onLocationsChange={handleLocations}
       onCollectionsChange={handleCollections}
       onClearFilters={handleClearFilters}
-      className="w-full"
+      onClose={onClose}
+      className={className}
     />
   );
 
@@ -266,10 +280,11 @@ export default function StaysGridWithFilters({ stays, locations, propertyTypes, 
         </button>
       </div>
 
-      {/* Mobile filter sheet */}
+      {/* Mobile filter sheet: rendered on <body> so nothing on the page can trap it */}
+      {mounted && createPortal(
       <AnimatePresence>
         {mobileFiltersOpen && (
-          <motion.div className="lg:hidden fixed inset-0 z-[60]" initial={{ opacity: 1 }} exit={{ opacity: 1 }}>
+          <motion.div className="lg:hidden fixed inset-0 z-[100]" initial={{ opacity: 1 }} exit={{ opacity: 1 }}>
             <motion.button
               type="button"
               aria-label="Close filters"
@@ -287,23 +302,25 @@ export default function StaysGridWithFilters({ stays, locations, propertyTypes, 
               animate={{ y: 0 }}
               exit={{ y: "100%" }}
               transition={{ duration: 0.5, ease: EASE }}
-              className="absolute inset-x-0 bottom-0 max-h-[88dvh] overflow-y-auto rounded-t-[28px] bg-[var(--color-sand)] p-3 pb-6"
+              className="absolute inset-x-0 bottom-0 flex max-h-[88dvh] flex-col rounded-t-[28px] bg-[var(--color-sand)] px-3 pt-3 pb-[max(16px,env(safe-area-inset-bottom))]"
             >
-              <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-[var(--color-line)]" />
-              {filterPanel}
+              <div className="mx-auto mb-3 h-1.5 w-12 shrink-0 rounded-full bg-[var(--color-line)]" />
+              {renderFilterPanel(() => setMobileFiltersOpen(false), "w-full flex-1 min-h-0")}
               <button
                 type="button"
                 onClick={() => setMobileFiltersOpen(false)}
-                className="pp-btn pp-btn--primary w-full mt-4"
+                className="pp-btn pp-btn--primary w-full mt-3 shrink-0"
               >
                 Show {filteredStays.length} {filteredStays.length === 1 ? "stay" : "stays"}
               </button>
             </motion.div>
           </motion.div>
         )}
-      </AnimatePresence>
+      </AnimatePresence>,
+      document.body
+      )}
 
-      <aside className="hidden lg:flex w-[270px] xl:w-[290px] shrink-0 self-start sticky top-[var(--pp-sticky-top,6.5rem)] max-h-[calc(100dvh-var(--pp-sticky-top,6.5rem)-1.5rem)] transition-[top,max-height] duration-300 ease-in-out">{filterPanel}</aside>
+      <aside className="hidden lg:flex w-[270px] xl:w-[290px] shrink-0 self-start sticky top-[var(--pp-sticky-top,6.5rem)] max-h-[calc(100dvh-var(--pp-sticky-top,6.5rem)-1.5rem)] transition-[top,max-height] duration-300 ease-in-out">{renderFilterPanel()}</aside>
 
       <div className="flex-1 min-w-0 w-full">
         <div className="hidden lg:flex items-end justify-between mb-8">

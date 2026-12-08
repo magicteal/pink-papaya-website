@@ -1,6 +1,6 @@
 "use client";
 
-import { SlidersHorizontal, Plus, Minus, Check } from "lucide-react";
+import { SlidersHorizontal, Plus, Minus, Check, X } from "lucide-react";
 import { cn } from "@/utils/utils";
 
 type PropertyType = { id: string; name: string };
@@ -20,6 +20,8 @@ type FilterBarProps = {
   onLocationsChange: (ids: string[]) => void;
   onCollectionsChange: (ids: string[]) => void;
   onClearFilters: () => void;
+  /** When given (the mobile sheet), a close button shows in the header. */
+  onClose?: () => void;
   className?: string;
 };
 
@@ -38,6 +40,7 @@ export default function FilterBar({
   onLocationsChange,
   onCollectionsChange,
   onClearFilters,
+  onClose,
   className,
 }: FilterBarProps) {
   const hasActive =
@@ -69,17 +72,29 @@ export default function FilterBar({
           <SlidersHorizontal className="w-[18px] h-[18px] text-[var(--color-papaya)]" strokeWidth={1.6} />
           <span className="font-display text-[21px] text-[var(--color-ink)]">Filters</span>
         </div>
-        {hasActive && (
-          <button
-            onClick={onClearFilters}
-            className="pp-link !text-[11px] !text-[var(--color-papaya)] cursor-pointer"
-          >
-            Clear all
-          </button>
-        )}
+        <div className="flex items-center gap-3">
+          {hasActive && (
+            <button
+              onClick={onClearFilters}
+              className="pp-link !text-[11px] !text-[var(--color-papaya)] cursor-pointer"
+            >
+              Clear all
+            </button>
+          )}
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close filters"
+              className="-mr-2 flex h-10 w-10 items-center justify-center rounded-full text-[var(--color-ink)] hover:bg-[var(--color-sand)] cursor-pointer"
+            >
+              <X className="h-5 w-5" strokeWidth={1.6} />
+            </button>
+          )}
+        </div>
       </div>
 
-      <div data-lenis-prevent className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pb-6 [scrollbar-width:thin] [scrollbar-color:var(--color-line)_transparent]">
+      <div data-lenis-prevent className="min-h-0 flex-1 overflow-y-auto overscroll-contain touch-pan-y px-6 pb-6 [scrollbar-width:thin] [scrollbar-color:var(--color-line)_transparent]">
       <Group label="Property type" first>
         <div className="flex flex-wrap gap-2">
           {propertyTypes.map((pt) => {
