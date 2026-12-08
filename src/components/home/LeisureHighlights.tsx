@@ -1,7 +1,10 @@
 "use client";
 
 import Image from "next/image";
+import * as React from "react";
+import { motion, useScroll, useTransform } from "motion/react";
 import Reveal from "@/components/ui/Reveal";
+import { MaskedHeading } from "@/components/ui/SectionHeading";
 import { isPreOptimizedMedia } from "@/lib/media-url";
 
 export default function LeisureHighlights({ content }: { content?: any }) {
@@ -64,123 +67,111 @@ export default function LeisureHighlights({ content }: { content?: any }) {
       ? content.bannerImage || content.image3
       : "/media/leisure/more-than-a-stay.jpg";
 
-  return (
-    <section className="relative w-full bg-[#1C1B1A]">
-      {/* 
-        PARALLAX STACKING CARDS EFFECT
-        Layer 1: Hero Banner (sticky top-0, z-10) -> Locks in place when it enters viewport
-        Layer 2: Row 1 (sticky top-0, z-20) -> Scrolls up on top of Layer 1 with drop shadow
-        Layer 3: Row 2 (sticky top-0, z-30) -> Scrolls up on top of Layer 2 with drop shadow
-      */}
+  const sectionRef = React.useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({ target: sectionRef, offset: ["start end", "end start"] });
+  const bannerScale = useTransform(scrollYProgress, [0, 0.45], [1.18, 1]);
 
-      {/* Layer 1: Top Hero Banner (Locks at top-0, z-10) */}
-      <div className="sticky top-0 z-10 h-[100dvh] min-h-[540px] w-full overflow-hidden flex flex-col items-center justify-center text-center px-4 sm:px-8 md:px-10 bg-neutral-950">
-        {/* Photographic Backdrop */}
-        <Image
-          src={bannerImage}
-          alt={heading}
-          fill
-          sizes="100vw"
-          unoptimized={isPreOptimizedMedia(bannerImage)}
-          className="object-cover object-center"
-          priority
-        />
-        {/* Dark Vignette Overlay */}
+  const stories = [
+    { title: title1, desc: desc1, image: image1 },
+    { title: title2, desc: desc2, image: image2 },
+  ];
+
+  return (
+    <section ref={sectionRef} className="relative w-full bg-[var(--color-sand)]">
+      {/* Layer 1: banner — sticky on large screens so the story cards slide over it */}
+      <div className="sticky top-0 z-0 h-[100svh] lg:h-[100dvh] min-h-[480px] sm:min-h-[520px] w-full overflow-hidden flex items-center justify-center text-center px-6 bg-[var(--color-ink-deep)]">
+        <motion.div style={{ scale: bannerScale }} className="absolute inset-0">
+          <Image
+            src={bannerImage}
+            alt=""
+            fill
+            sizes="100vw"
+            unoptimized={isPreOptimizedMedia(bannerImage)}
+            className="object-cover object-center"
+          />
+        </motion.div>
         <div
           aria-hidden
-          className="absolute inset-0 bg-neutral-950/75 backdrop-blur-[1px]"
+          className="absolute inset-0"
+          style={{
+            background:
+              "radial-gradient(90% 70% at 50% 50%, rgba(14,35,43,0.55) 0%, rgba(14,35,43,0.25) 70%), linear-gradient(180deg, rgba(14,35,43,0.25), rgba(14,35,43,0.45))",
+          }}
         />
 
-        {/* Content */}
-        <div className="relative z-10 max-w-2xl lg:max-w-3xl mx-auto flex flex-col items-center">
-          <Reveal y={20}>
-            <h2 className="font-playfair italic font-normal text-white text-3xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-[68px] tracking-tight leading-tight px-2">
-              {heading}
-            </h2>
-          </Reveal>
-          <Reveal y={20} delay={0.12}>
-            <p className="mt-3 sm:mt-4 md:mt-5 text-neutral-200/90 text-xs sm:text-sm md:text-base font-bricolage font-light leading-relaxed max-w-lg px-4 sm:px-0">
+        <div className="relative z-10 max-w-4xl mx-auto flex flex-col items-center">
+          <MaskedHeading
+            text={heading.replace(/(\S+\.)$/, "*$1*")}
+            onDark
+            className="pp-display !text-white !text-[clamp(2.1rem,5.6vw,5rem)]"
+          />
+          <Reveal y={16} delay={0.4}>
+            <p className="mt-4 sm:mt-6 text-white/85 text-[15px] sm:text-lg font-sans font-light leading-relaxed max-w-lg">
               {bannerDescription}
             </p>
           </Reveal>
-
-          {/* Subtle scroll cue */}
-          <div className="mt-5 sm:mt-7 md:mt-8 flex items-center gap-2 text-white/50 text-[10px] sm:text-[11px] font-bricolage tracking-[0.22em] uppercase">
+          <div className="mt-8 sm:mt-10 flex flex-col items-center gap-3 text-white/60 text-[11px] font-sans tracking-[0.24em] uppercase">
             <span>Scroll to explore</span>
-            <span className="animate-bounce">↓</span>
+            <span className="relative block h-10 w-px overflow-hidden bg-white/20">
+              <motion.span
+                className="absolute inset-x-0 top-0 h-4 bg-white"
+                animate={{ y: [-16, 40] }}
+                transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
+              />
+            </span>
           </div>
         </div>
       </div>
 
-      {/* Layer 2: Row 1 - Sunsets Down (Sticky top-0, z-20, slides up on top of Layer 1) */}
-      <div className="sticky top-0 z-20 h-[100dvh] min-h-[540px] w-full overflow-hidden shadow-[0_-30px_70px_rgba(0,0,0,0.9)] border-t border-white/10 bg-[#1C1B1A]">
-        <div className="grid grid-cols-1 md:grid-cols-2 grid-rows-2 md:grid-rows-1 h-full w-full">
-          {/* Left Column: Dark Text Card */}
-          <div className="bg-[#232220] text-white flex flex-col justify-center items-center text-center p-5 sm:p-8 md:p-10 lg:p-14 xl:p-16 h-full border-b md:border-b-0 md:border-r border-white/5">
-            <Reveal y={20}>
-              <h3 className="font-playfair italic font-normal text-xl sm:text-2xl md:text-3xl lg:text-[36px] xl:text-[40px] text-white leading-snug max-w-lg mx-auto px-2">
-                {title1}
-              </h3>
-            </Reveal>
-            <Reveal y={20} delay={0.1}>
-              <p className="mt-2.5 sm:mt-4 md:mt-6 text-neutral-300 text-xs sm:text-sm md:text-[15px] font-bricolage font-light leading-relaxed max-w-[440px] mx-auto px-2">
-                {desc1}
-              </p>
-            </Reveal>
-          </div>
+      {/* Layers 2 & 3: story cards, sticky-stacked on every screen: each slides up over the last and holds. */}
+      {stories.map((s, i) => {
+        const reversed = i % 2 === 1;
+        // On phones the last card ends with its content, so no empty band follows it.
+        const last = i === stories.length - 1;
+        return (
+          <div
+            key={i}
+            className={`sticky top-0 z-10 lg:h-[100dvh] flex items-stretch ${last ? "max-lg:h-auto" : "h-[100svh] min-h-[480px]"}`}
+            style={{ zIndex: 10 + i }}
+          >
+            <div className="w-full h-full bg-[var(--color-sand)] rounded-t-[28px] sm:rounded-t-[32px] lg:rounded-t-[40px] shadow-[0_-30px_60px_-30px_rgba(14,35,43,0.45)] flex items-start lg:items-center pt-[92px] pb-12 sm:pt-[110px] lg:py-0">
+              <div
+                className={`pp-container grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-8 lg:gap-16 xl:gap-24 items-center`}
+              >
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.96 }}
+                  data-pp-no-rv whileInView={{ opacity: 1, scale: 1 }}
+                  viewport={{ once: true, margin: "-10%" }}
+                  transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1] }}
+                  className={`relative aspect-[4/3.4] [@media(max-height:700px)]:aspect-[16/10] sm:aspect-[4/3] lg:aspect-[4/5] max-h-[52svh] lg:max-h-[78dvh] w-full overflow-hidden rounded-[20px] sm:rounded-[28px] group ${
+                    reversed ? "lg:order-2" : ""
+                  }`}
+                >
+                  <Image
+                    src={s.image}
+                    alt={s.title}
+                    fill
+                    sizes="(max-width: 1024px) 90vw, 45vw"
+                    unoptimized={isPreOptimizedMedia(s.image)}
+                    className="object-cover object-center transition-transform duration-[1.6s] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.05]"
+                  />
+                </motion.div>
 
-          {/* Right Column: Full-Bleed Image Card */}
-          <div className="relative w-full h-full overflow-hidden bg-neutral-900 group">
-            <Image
-              src={image1}
-              alt={title1}
-              fill
-              sizes="(max-width: 768px) 100vw, 50vw"
-              unoptimized={isPreOptimizedMedia(image1)}
-              className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
-            />
-            <div
-              aria-hidden
-              className="absolute inset-0 bg-black/10 group-hover:bg-transparent transition-colors duration-500"
-            />
+                <div className={`flex flex-col ${reversed ? "lg:order-1 lg:items-end lg:text-right" : ""}`}>
+                  <MaskedHeading
+                    as="h3"
+                    text={s.title}
+                    className="pp-h2 max-w-xl"
+                  />
+                  <Reveal y={16} delay={0.25}>
+                    <p className="pp-lead mt-3 sm:mt-5 max-w-md">{s.desc}</p>
+                  </Reveal>
+                </div>
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
-
-      {/* Layer 3: Row 2 - Every Sunset (Sticky top-0, z-30, slides up on top of Layer 2) */}
-      <div className="sticky top-0 z-30 h-[100dvh] min-h-[540px] w-full overflow-hidden shadow-[0_-30px_70px_rgba(0,0,0,0.9)] border-t border-white/10 bg-[#1C1B1A]">
-        <div className="grid grid-cols-1 md:grid-cols-2 grid-rows-2 md:grid-rows-1 h-full w-full">
-          {/* Left Column: Full-Bleed Image Card (desktop left, mobile bottom) */}
-          <div className="order-2 md:order-1 relative w-full h-full overflow-hidden bg-neutral-900 group">
-            <Image
-              src={image2}
-              alt={title2}
-              fill
-              sizes="(max-width: 768px) 100vw, 50vw"
-              unoptimized={isPreOptimizedMedia(image2)}
-              className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
-            />
-            <div
-              aria-hidden
-              className="absolute inset-0 bg-black/10 group-hover:bg-transparent transition-colors duration-500"
-            />
-          </div>
-
-          {/* Right Column: Dark Text Card (desktop right, mobile top) */}
-          <div className="order-1 md:order-2 bg-[#232220] text-white flex flex-col justify-center items-center text-center p-5 sm:p-8 md:p-10 lg:p-14 xl:p-16 h-full border-b md:border-b-0 md:border-l border-white/5">
-            <Reveal y={20}>
-              <h3 className="font-playfair italic font-normal text-xl sm:text-2xl md:text-3xl lg:text-[36px] xl:text-[40px] text-white leading-snug max-w-lg mx-auto px-2">
-                {title2}
-              </h3>
-            </Reveal>
-            <Reveal y={20} delay={0.1}>
-              <p className="mt-2.5 sm:mt-4 md:mt-6 text-neutral-300 text-xs sm:text-sm md:text-[15px] font-bricolage font-light leading-relaxed max-w-[440px] mx-auto px-2">
-                {desc2}
-              </p>
-            </Reveal>
-          </div>
-        </div>
-      </div>
+        );
+      })}
     </section>
   );
 }

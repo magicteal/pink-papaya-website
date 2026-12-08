@@ -212,6 +212,8 @@ npm run dev
 
 ## 11. Design Spec
 
+> **Superseded for the public site by [`docs/DESIGN_GUIDE.md`](docs/DESIGN_GUIDE.md)** (brand tokens, type, spacing, motion). The notes below are the original Figma handoff.
+
 Source: Figma exports (`1920w light.pdf`, `Stays Page.pdf`, `Contact Us.pdf`, `Per Interior Page.png`, `Group 25/26/27`). Boutique-stay marketing site. Goa-based. Brand voice: warm, editorial, coastal-luxury.
 
 ### 11.1 Brand & Tone

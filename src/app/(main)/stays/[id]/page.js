@@ -2,7 +2,9 @@ import Container from "@/components/Container";
 import { getStayById, readStays } from "@/lib/staysStore";
 import FAQ from "@/components/FAQ";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import { ArrowRight } from "lucide-react";
+import Reveal from "@/components/ui/Reveal";
+import { MaskedHeading } from "@/components/ui/SectionHeading";
 
 // New Redesign Components
 import StayGallery from "@/components/stays/StayGallery";
@@ -10,35 +12,58 @@ import BookingWidget from "@/components/stays/BookingWidget";
 import AmenitiesSection from "@/components/stays/AmenitiesSection";
 import MapSection from "@/components/stays/MapSection";
 import RecommendedStaysCarousel from "@/components/stays/RecommendedStaysCarousel";
+import ViewAllLink from "@/components/ui/ViewAllLink";
+import { getCmsSections } from "@/lib/cms/content";
+import JsonLd from "@/components/seo/JsonLd";
+import { pageMetadata, stayJsonLd, faqJsonLd, breadcrumbJsonLd, toDescription } from "@/lib/seo";
 
 export async function generateMetadata({ params }) {
     const resolvedParams = await params;
     const stay = await getStayById(resolvedParams.id);
 
     if (!stay) {
-        return { title: 'Stay Not Found' };
+        return { title: "Stay not found", robots: { index: false, follow: true } };
     }
 
-    return {
-        title: stay.title,
-        description: stay.description || `Book your stay at ${stay.title} with Pink Papaya.`,
-        openGraph: {
-            title: stay.title,
-            description: stay.description || `Book your stay at ${stay.title} with Pink Papaya.`,
-            images: stay.imageUrl ? [{ url: stay.imageUrl }] : [],
-        },
-    };
+    const where = !stay.location ? "Goa" : /goa/i.test(stay.location) ? stay.location : `${stay.location}, Goa`;
+    return pageMetadata({
+        path: `/stays/${stay.id}`,
+        title: `${stay.title} · ${where}`,
+        description:
+            toDescription(stay.description || stay.aboutContent) ||
+            `Book ${stay.title}, a Pink Papaya holiday home in ${where}. ${stay.guests ? `Sleeps ${stay.guests}.` : ""}`.trim(),
+        image: stay.imageUrl,
+    });
 }
+
+const DEFAULT_STAY_FAQS = [
+    {
+        question: "What time is check-in and check-out?",
+        answer: "Check-in is from 2:00 PM and check-out is by 11:00 AM. Early check-in and late check-out are available on request, subject to availability.",
+    },
+    {
+        question: "Is breakfast included?",
+        answer: "Yes. A complimentary breakfast is included with every stay, with vegetarian options available.",
+    },
+    {
+        question: "Do you have Wi‑Fi?",
+        answer: "High-speed Wi‑Fi is available throughout the property at no extra cost.",
+    },
+];
 
 export default async function StayDetailPage({ params }) {
     const resolvedParams = await params;
-    const stay = await getStayById(resolvedParams.id);
+    const [stay, cms] = await Promise.all([getStayById(resolvedParams.id), getCmsSections("stay-detail")]);
+    const copy = cms.sections ?? {};
 
     if (!stay) {
         return (
             <Container>
-                <div className="py-20 text-center">
-                    <h1 className="text-3xl font-playfair italic font-normal text-[#16323C]">Stay not found</h1>
+                <div className="pt-40 pb-24 text-center">
+                    <h1 className="pp-h2 text-[var(--color-ink)]">Stay not <em>found</em></h1>
+                    <Link href="/stays" className="pp-btn pp-btn--dark mt-8">
+                        View all stays <ArrowRight className="w-4 h-4" />
+                    </Link>
                 </div>
             </Container>
         );
@@ -46,9 +71,22 @@ export default async function StayDetailPage({ params }) {
 
     const allStays = await readStays();
     const otherStays = allStays.filter(s => s.id !== stay.id);
+    const paragraphs = (stay.aboutContent || stay.description || "").split('\n').filter(Boolean);
+    const faqs = stay.faqs?.length ? stay.faqs : DEFAULT_STAY_FAQS;
 
     return (
         <div className="bg-white">
+            <JsonLd
+                data={[
+                    stayJsonLd(stay),
+                    faqJsonLd(faqs),
+                    breadcrumbJsonLd([
+                        { name: "Home", path: "/" },
+                        { name: "Stays", path: "/stays" },
+                        { name: stay.title, path: `/stays/${stay.id}` },
+                    ]),
+                ]}
+            />
             {/* Header & Gallery Section */}
             <StayGallery
                 stayId={stay.id}
@@ -63,30 +101,27 @@ export default async function StayDetailPage({ params }) {
             />
 
             <Container>
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16 py-8 lg:py-16">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 pt-10 lg:pt-14 pb-8">
                     {/* Main Content Column */}
-                    <div className="lg:col-span-8">
+                    <div className="lg:col-span-8 min-w-0">
                         {/* About Section */}
-                        <section className="mb-8 lg:mb-16">
-                            <p className="font-bricolage text-[11px] uppercase tracking-[0.14em] text-[#C07A5A] mb-3">Overview</p>
-                            <h2 className="font-playfair italic font-normal text-3xl md:text-4xl text-[#16323C] mb-8">About this stay</h2>
-                            <div className="space-y-4">
-                                {stay.aboutContent ? (
-                                    stay.aboutContent.split('\n').filter(Boolean).map((paragraph, i) => (
-                                        <p key={i} className="font-bricolage text-[15px] text-[#16323C]/80 leading-relaxed">{paragraph}</p>
-                                    ))
-                                ) : (
-                                    <p className="font-bricolage text-[15px] text-[#16323C]/80 leading-relaxed">{stay.description}</p>
-                                )}
+                        <section className="pb-12 md:pb-16">
+                            <MaskedHeading text={copy.aboutHeading || "About this *stay*"} className="pp-h3 !text-[clamp(1.85rem,3vw,2.6rem)] text-[var(--color-ink)]" />
+                            <div className="mt-6 space-y-5 max-w-[68ch]">
+                                {paragraphs.map((paragraph, i) => (
+                                    <Reveal key={i} y={14} delay={0.1 + i * 0.06}>
+                                        <p className={i === 0 ? "pp-lead !text-[17px] sm:!text-[18px] !text-[var(--color-ink)]" : "pp-lead"}>{paragraph}</p>
+                                    </Reveal>
+                                ))}
                             </div>
                         </section>
 
-                        <hr className="border-neutral-100" />
+                        <hr className="border-[var(--color-line)]" />
 
                         {/* Amenities Section */}
                         <AmenitiesSection amenities={stay.amenities} />
 
-                        <hr className="border-neutral-100" />
+                        <hr className="border-[var(--color-line)]" />
 
                         {/* Location Section */}
                         <MapSection
@@ -98,52 +133,30 @@ export default async function StayDetailPage({ params }) {
 
                     {/* Sidebar Column */}
                     <div className="lg:col-span-4 order-first lg:order-last">
-                        <BookingWidget pricePerNight={stay.pricePerNight} />
+                        <BookingWidget pricePerNight={stay.pricePerNight} content={cms.booking} />
                     </div>
                 </div>
-
-                <hr className="border-neutral-100" />
             </Container>
 
             {/* FAQ Section */}
             <FAQ
-                badgeText="Helpful"
-                title="Frequently Asked Questions"
-                description="Quick answers to common questions about staying at Pink Papaya."
-                faqs={stay.faqs || [
-                    {
-                        question: "What time is check-in and check-out?",
-                        answer: "Check-in is from 2:00 PM and check-out is by 11:00 AM. Early check-in and late check-out are available on request, subject to availability.",
-                    },
-                    {
-                        question: "Is breakfast included?",
-                        answer: "Yes. A complimentary breakfast is included with every stay, with vegetarian options available.",
-                    },
-                    {
-                        question: "Do you have Wi‑Fi?",
-                        answer: "High-speed Wi‑Fi is available throughout the property at no extra cost.",
-                    }
-                ]}
+                title={copy.faqHeading || "Frequently asked *questions*"}
+                description={copy.faqDescription || undefined}
+                faqs={faqs}
             />
 
             {/* Recommendations Section */}
-            <Container>
-                <hr className="border-neutral-100" />
-
-                <section className="py-8 md:py-12 lg:py-14">
-                    <div className="flex items-start justify-between mb-6 md:mb-10">
-                        <div>
-                            <p className="font-bricolage text-[11px] uppercase tracking-[0.14em] text-[#C07A5A] mb-3">More escapes</p>
-                            <h2 className="font-playfair italic font-normal text-3xl md:text-4xl text-[#16323C]">You might also love</h2>
+            {otherStays.length > 0 && (
+                <section className="pp-section overflow-hidden">
+                    <Container>
+                        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4 mb-6 sm:mb-10 md:mb-12">
+                            <MaskedHeading text={copy.recommendedHeading || "You might also *love*"} className="pp-h2 text-[var(--color-ink)]" />
+                            <ViewAllLink href="/stays" label={copy.recommendedLinkLabel || "View all stays"} />
                         </div>
-                        <Button variant="outline" className="font-bricolage text-xs uppercase tracking-[0.14em] font-semibold text-[#16323C] shrink-0 mt-2 hover:bg-[#F7F2EA]" asChild>
-                            <Link href="/stays">View all stays</Link>
-                        </Button>
-                    </div>
-
-                    <RecommendedStaysCarousel stays={otherStays} />
+                        <RecommendedStaysCarousel stays={otherStays} />
+                    </Container>
                 </section>
-            </Container>
+            )}
         </div>
     );
 }

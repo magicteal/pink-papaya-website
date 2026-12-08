@@ -197,7 +197,7 @@ CarouselItem.displayName = "CarouselItem"
 const CarouselPrevious = React.forwardRef<
   HTMLButtonElement,
   React.ComponentProps<typeof Button>
->(({ className, variant = "outline", size = "icon", ...props }, ref) => {
+>(({ className, variant = "outline", size = "icon", onClick, ...props }, ref) => {
   const { orientation, scrollPrev, canScrollPrev } = useCarousel()
 
   return (
@@ -212,8 +212,15 @@ const CarouselPrevious = React.forwardRef<
           : "-top-12 left-1/2 -translate-x-1/2 rotate-90",
         className
       )}
+      type="button"
       disabled={!canScrollPrev}
-      onClick={scrollPrev}
+      onClick={(e) => {
+        // Cards wrap the carousel in a link: switch the photo without opening the page.
+        e.preventDefault()
+        e.stopPropagation()
+        scrollPrev()
+        onClick?.(e)
+      }}
       {...props}
     >
       <ArrowLeft className="h-4 w-4" />
@@ -226,7 +233,7 @@ CarouselPrevious.displayName = "CarouselPrevious"
 const CarouselNext = React.forwardRef<
   HTMLButtonElement,
   React.ComponentProps<typeof Button>
->(({ className, variant = "outline", size = "icon", ...props }, ref) => {
+>(({ className, variant = "outline", size = "icon", onClick, ...props }, ref) => {
   const { orientation, scrollNext, canScrollNext } = useCarousel()
 
   return (
@@ -241,8 +248,15 @@ const CarouselNext = React.forwardRef<
           : "-bottom-12 left-1/2 -translate-x-1/2 rotate-90",
         className
       )}
+      type="button"
       disabled={!canScrollNext}
-      onClick={scrollNext}
+      onClick={(e) => {
+        // Cards wrap the carousel in a link: switch the photo without opening the page.
+        e.preventDefault()
+        e.stopPropagation()
+        scrollNext()
+        onClick?.(e)
+      }}
       {...props}
     >
       <ArrowRight className="h-4 w-4" />
@@ -296,8 +310,8 @@ const CarouselDots = React.forwardRef<
             api?.scrollTo(index)
           }}
           className={cn(
-            "h-1.5 w-1.5 rounded-full transition-colors duration-300",
-            index === selectedIndex ? "bg-white" : "bg-white/50 hover:bg-white/70"
+            "h-1.5 rounded-full transition-all duration-500 ease-out",
+            index === selectedIndex ? "w-4 bg-white" : "w-1.5 bg-white/55 hover:bg-white/80"
           )}
         />
       ))}

@@ -1,5 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+	// Dev only: lets a phone on the same Wi-Fi load the dev site by IP address.
+	allowedDevOrigins: ["192.168.1.2"],
 	compress: true,
 	poweredByHeader: false,
 	assetPrefix: process.env.NODE_ENV === "production" ? process.env.NEXT_PUBLIC_CDN_BASE_URL : undefined,
@@ -59,8 +61,24 @@ const nextConfig = {
 			},
 		];
 	},
+	async redirects() {
+		// Old URLs (from the previous sitemap) keep their search ranking.
+		return [
+			{ source: "/about-us", destination: "/about", permanent: true },
+			{ source: "/become-a-host", destination: "/partner-with-us", permanent: true },
+		];
+	},
 	async headers() {
 		return [
+			{
+				// Private areas never show up in search results.
+				source: "/:area(admin|cms|login)/:path*",
+				headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+			},
+			{
+				source: "/:area(admin|cms|login)",
+				headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+			},
 			{
 				source: "/uploads/:path*",
 				headers: [

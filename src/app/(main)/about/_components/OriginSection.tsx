@@ -1,7 +1,9 @@
-import Container from "@/components/Container";
-import Reveal from "@/components/ui/Reveal";
+"use client";
 
-const ITEMS = [
+import { motion } from "motion/react";
+import SectionHeading from "@/components/ui/SectionHeading";
+
+const DEFAULT_ITEMS = [
   {
     label: "01 / Foundation",
     body: "Pink Papaya Stays began in Goa in 2021 with a simple idea: vacation homes deserved better management. We set out to bring professionalism, reliability, and attentive care to an industry where homeowners often had to compromise.",
@@ -20,27 +22,50 @@ const ITEMS = [
   },
 ];
 
-export default function OriginSection() {
+const EASE = [0.22, 1, 0.36, 1] as const;
+
+export default function OriginSection({ content }: { content?: Record<string, string> }) {
+  const ITEMS = content
+    ? [1, 2, 3, 4]
+        .filter((n) => content[`title${n}`] || content[`body${n}`])
+        .map((n, i) => ({ label: `${String(i + 1).padStart(2, "0")} / ${content[`title${n}`]}`, body: content[`body${n}`] }))
+    : DEFAULT_ITEMS;
   return (
-    <section className="bg-white pt-6 pb-12 sm:pb-16 md:pb-20">
-      <Container>
-        <div className="h-px bg-neutral-200 mb-8 md:mb-12" />
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_2fr] gap-12 lg:gap-20">
-          <Reveal>
-            <h2 className="font-playfair italic font-normal text-[#16323C]" style={{ fontSize: "clamp(2.2rem, 4vw, 3.2rem)", lineHeight: 1.1 }}>
-              The Origin
-            </h2>
-          </Reveal>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-10 sm:gap-x-12 sm:gap-y-12">
-            {ITEMS.map((item, i) => (
-              <Reveal key={item.label} delay={i * 0.08}>
-                <p className="font-bricolage text-[11px] uppercase tracking-[0.14em] text-[#C07A5A] mb-4">{item.label}</p>
-                <p className="font-bricolage text-[#16323C]/80 text-[15px] leading-relaxed">{item.body}</p>
-              </Reveal>
-            ))}
-          </div>
+    <section className="bg-white pp-section">
+      <div className="pp-container grid grid-cols-1 lg:grid-cols-12 gap-7 sm:gap-12 lg:gap-16">
+        <div className="lg:col-span-4 lg:sticky lg:top-28 self-start">
+          <SectionHeading title={content?.heading || "The *Origin*"} />
         </div>
-      </Container>
+        <ol className="lg:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-7 sm:gap-y-12">
+          {ITEMS.map((item, i) => {
+            const [num, label] = item.label.split(" / ");
+            return (
+              <motion.li
+                key={item.label}
+                initial={{ opacity: 0, y: 24 }}
+                data-pp-no-rv whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: "-10%" }}
+                transition={{ duration: 0.8, delay: (i % 2) * 0.12, ease: EASE }}
+                className="relative pt-6"
+              >
+                <motion.span
+                  aria-hidden
+                  initial={{ scaleX: 0 }}
+                  data-pp-no-rv whileInView={{ scaleX: 1 }}
+                  viewport={{ once: true }}
+                  transition={{ duration: 1.1, delay: 0.15 + (i % 2) * 0.12, ease: EASE }}
+                  className="absolute left-0 top-0 h-px w-full origin-left bg-[var(--color-line)]"
+                />
+                <div className="flex items-baseline gap-3 mb-2.5 sm:mb-4">
+                  <span className="font-display text-[1.75rem] sm:text-[2.4rem] leading-none text-[var(--color-papaya)]">{num}</span>
+                  <h3 className="font-display text-[20px] sm:text-[22px] text-[var(--color-ink)]">{label}</h3>
+                </div>
+                <p className="pp-lead !text-[15.5px]">{item.body}</p>
+              </motion.li>
+            );
+          })}
+        </ol>
+      </div>
     </section>
   );
 }

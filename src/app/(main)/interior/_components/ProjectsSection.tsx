@@ -3,44 +3,32 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import Container from "@/components/Container";
 import Reveal from "@/components/ui/Reveal";
+import SectionHeading from "@/components/ui/SectionHeading";
 import type { InteriorProject } from "@/data/interior";
 
-export default function ProjectsSection({ projects }: { projects: InteriorProject[] }) {
+export default function ProjectsSection({ projects, c }: { projects: InteriorProject[]; c: Record<string, string> }) {
   if (projects.length === 0) return null;
 
   const leftCol = projects.filter((_, i) => i % 2 === 0);
   const rightCol = projects.filter((_, i) => i % 2 === 1);
 
   return (
-    <section className="bg-white py-12 sm:py-16 md:py-20">
-      <Container>
-        <div className="h-px bg-neutral-200 mb-8 md:mb-12" />
+    <section className="bg-white pp-section">
+      <div className="pp-container">
 
         {/* Header row */}
-        <div className="flex items-start justify-between gap-10 mb-10 md:mb-12">
-          <div className="max-w-[380px]">
-            <Reveal>
-              <h2 className="font-playfair italic font-normal text-[#16323C] mb-4" style={{ fontSize: "clamp(1.6rem, 2.5vw, 2.2rem)" }}>
-                Projects
-              </h2>
-              <p className="font-bricolage text-[#16323C]/80 text-[15px] leading-relaxed">
-                A collection of residences across Goa, designed for both private living and guest stays. Each project is approached as a complete composition—where space, material, and environment exist in balance.
-              </p>
-            </Reveal>
-          </div>
-          <Reveal delay={0.1}>
-            <p className="font-bricolage text-[9px] uppercase tracking-[0.22em] text-neutral-400 text-right shrink-0 mt-1">
-              A detailed portfolio is available upon request.
-            </p>
-          </Reveal>
-        </div>
+        <SectionHeading
+          title={c.heading || "*Projects*"}
+          description={c.description || undefined}
+          action={c.note ? <p className="font-sans text-[13px] text-[var(--color-muted)] md:text-right max-w-[220px]">{c.note}</p> : undefined}
+          className="mb-7 sm:mb-12 md:mb-16"
+        />
 
         {/* Staggered 2-col grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 md:gap-x-10 items-start">
+        <div className="grid grid-cols-2 gap-x-3 sm:gap-x-6 md:gap-x-10 lg:gap-x-16 items-start">
           {/* Left column */}
-          <div className="flex flex-col gap-10">
+          <div className="flex flex-col gap-7 sm:gap-12">
             {leftCol.map((project, i) => (
               <Reveal key={project.id} delay={i * 0.1}>
                 <ProjectCard project={project} />
@@ -49,7 +37,7 @@ export default function ProjectsSection({ projects }: { projects: InteriorProjec
           </div>
 
           {/* Right column — offset down */}
-          <div className="flex flex-col gap-10 md:mt-32">
+          <div className="flex flex-col gap-7 sm:gap-12 mt-14 md:mt-40">
             {rightCol.map((project, i) => (
               <Reveal key={project.id} delay={i * 0.1 + 0.08}>
                 <ProjectCard project={project} />
@@ -57,7 +45,7 @@ export default function ProjectsSection({ projects }: { projects: InteriorProjec
             ))}
           </div>
         </div>
-      </Container>
+      </div>
     </section>
   );
 }
@@ -70,30 +58,29 @@ function ProjectCard({ project }: { project: InteriorProject }) {
   return (
     <Link href={`/interior/${project.id}`} className="group block">
       <div
-        className="relative w-full overflow-hidden bg-neutral-200 rounded-sm shadow-[0_1px_4px_rgba(0,0,0,0.08)]"
+        className="relative w-full overflow-hidden bg-[var(--color-sand)] rounded-[16px] sm:rounded-[24px]"
         style={{ aspectRatio: "3 / 4" }}
       >
         <Image
           src={imgSrc}
           alt={project.title}
           fill
-          className="object-cover transition-transform duration-700 group-hover:scale-[1.03]"
+          className="object-cover transition-transform duration-[1.4s] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.05]"
           onError={() => setImgSrc("/images/coastal-calm.png")}
         />
       </div>
       <h3
-        className="font-playfair italic font-normal text-[#16323C] mt-4 group-hover:text-[#C07A5A] transition-colors"
-        style={{ fontSize: "clamp(1.2rem, 2vw, 1.7rem)" }}
+        className="font-display font-normal text-[var(--color-ink)] mt-3 sm:mt-5 text-[17px] sm:text-[clamp(1.5rem,2.2vw,2rem)] leading-tight transition-colors duration-300 group-hover:text-[var(--color-papaya)]"
       >
         {project.headline || project.title}
       </h3>
       {project.tagline && (
-        <span className="font-bricolage text-[#C07A5A] text-[11px] uppercase tracking-[0.14em] font-semibold mt-1.5 block group-hover:opacity-80 transition-opacity">
+        <span className="font-display italic text-[var(--color-papaya)] text-[14px] sm:text-[18px] mt-1 block">
           {project.tagline}
         </span>
       )}
       {project.description && (
-        <p className="font-bricolage text-[#16323C]/70 text-[14px] leading-relaxed mt-2 line-clamp-2">
+        <p className="font-sans text-[var(--color-ink-soft)] text-[13px] sm:text-[15px] leading-relaxed mt-1.5 sm:mt-2 line-clamp-2">
           {project.description}
         </p>
       )}

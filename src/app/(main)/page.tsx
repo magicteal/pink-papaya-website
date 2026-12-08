@@ -8,30 +8,46 @@ import TestimonialsSection from "@/components/home/TestimonialsSection";
 import FAQSection from "@/components/home/FAQSection";
 import InstagramFeed from "@/components/home/InstagramFeed";
 import { getCmsPublicContent } from "@/lib/cms/store";
+import { readStays } from "@/lib/staysStore";
+import { getCmsSections } from "@/lib/cms/content";
+import JsonLd from "@/components/seo/JsonLd";
+import { pageMetadata, organizationJsonLd, websiteJsonLd, faqJsonLd, SITE_DESCRIPTION } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
-  try {
-    const cms = await getCmsPublicContent("home");
-    const seo = cms?.seo ?? {};
-    return {
-      title: seo.title || undefined,
-      description: seo.description || undefined,
-      keywords: seo.keywords?.length ? seo.keywords : undefined,
-      openGraph: seo.ogImageUrl ? { images: [seo.ogImageUrl] } : undefined,
-    };
-  } catch {
-    return {};
-  }
+  return pageMetadata({
+    path: "/",
+    cmsSlug: "home",
+    title: "Pink Papaya Stays | Boutique villas & holiday homes in Goa",
+    description: SITE_DESCRIPTION,
+  });
 }
 
 export default async function Home() {
+  const sections = await getCmsSections("home");
   let cms: any = null;
   try {
     cms = await getCmsPublicContent("home");
   } catch {
     cms = null;
+  }
+
+  // Hero slider: the CMS hero image first, then the CMS slider photos
+  // (or, if none are chosen, the lead photo of a few stays).
+  const chosenSlides = (sections.hero?.slides ?? "")
+    .split(/\r?\n/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  let slides: string[] = chosenSlides.slice(0, 5);
+  if (slides.length === 0) try {
+    const stays = await readStays();
+    slides = stays
+      .map((s: any) => s.imageUrl || s.images?.[0])
+      .filter((u: unknown): u is string => typeof u === "string" && u.trim() !== "" && !u.includes("placeholder"))
+      .slice(0, 5);
+  } catch {
+    slides = [];
   }
 
   const hero = cms?.sections?.hero ?? null;
@@ -42,8 +58,14 @@ export default async function Home() {
       ? hero.backgroundUrl
       : "/media/hero/hero-beach.jpg";
 
+  const faqContent = sections.faq ?? {};
+  const homeFaqs = [1, 2, 3, 4, 5, 6]
+    .map((n) => ({ question: (faqContent[`q${n}`] ?? "").trim(), answer: faqContent[`a${n}`] ?? "" }))
+    .filter((f) => f.question);
+
   return (
     <>
+      <JsonLd data={[organizationJsonLd(), websiteJsonLd(), faqJsonLd(homeFaqs)]} />
       <HomeHero
         content={{
           title: hero?.title,
@@ -51,10 +73,11 @@ export default async function Home() {
           ctaLabel: hero?.ctaLabel,
           backgroundUrl: heroBg,
         }}
+      slides={slides}
       />
       <ExploreStaysGrid content={cms?.sections?.explore_stays} />
 
-      <TrendingDestinations />
+      <TrendingDestinations content={sections.trending} />
 
       {/* Rooms & stay Section */}
       <RoomsAndStay content={cms?.sections?.rooms_and_stay} />
@@ -65,7 +88,7 @@ export default async function Home() {
       <TestimonialsSection content={cms?.sections?.testimonials} />
       
       {/* FAQ Section */}
-      <FAQSection content={cms?.sections?.faq} />
+      <FAQSection content={sections.faq} />
 
       {/* Instagram Feed Section */}
       <InstagramFeed />

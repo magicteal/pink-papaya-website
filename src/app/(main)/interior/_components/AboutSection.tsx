@@ -1,67 +1,68 @@
-import Container from "@/components/Container";
+"use client";
+
+import { motion } from "motion/react";
 import Reveal from "@/components/ui/Reveal";
+import { MaskedHeading } from "@/components/ui/SectionHeading";
 
-const LIST_ITEMS = [
-  "A material language grounded in place",
-  "Light as a primary design element",
-  "Spatial clarity that supports daily living",
-  "Interiors designed to endure, not impress.",
-];
+const EASE = [0.22, 1, 0.36, 1] as const;
 
-export default function AboutSection() {
+
+/** One item per line → list. */
+const lines = (v?: string) => (v ?? "").split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+
+export default function AboutSection({ c }: { c: Record<string, string> }) {
+  const LIST_ITEMS = lines(c.card2List);
   return (
-    <section className="bg-white py-12 sm:py-16 md:py-20">
-      <Container>
-        <div className="h-px bg-neutral-200 mb-8 md:mb-12" />
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_3fr] gap-12 lg:gap-20">
+    <section className="bg-[var(--color-sand)] pp-section">
+      <div className="pp-container grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16">
+        <div className="lg:col-span-3">
+          <MaskedHeading text={c.heading || "*About*"} className="pp-h2 text-[var(--color-ink)]" />
+        </div>
 
-          {/* Left — label */}
-          <Reveal>
-            <p className="font-bricolage text-[11px] uppercase tracking-[0.14em] text-[#C07A5A] font-semibold">About</p>
+        <div className="lg:col-span-9">
+          <Reveal y={20}>
+            <p className="font-display font-normal text-[var(--color-ink)] leading-[1.25] text-[clamp(1.5rem,2.6vw,2.5rem)]">
+              {c.intro}
+            </p>
           </Reveal>
 
-          {/* Right — content */}
-          <div>
-            <Reveal>
-              <p
-                className="font-playfair italic font-normal text-[#16323C] leading-[1.15] mb-8 md:mb-10"
-                style={{ fontSize: "clamp(1.7rem, 2.8vw, 2.8rem)" }}
-              >
-                Pink Papaya Studio is a design practice focused on refined residential environments. Our work is guided by proportion, natural light, and the inherent qualities of materials—creating spaces that are both precise and deeply at ease.
-              </p>
+          <div className="mt-12 md:mt-16 grid grid-cols-1 md:grid-cols-2 gap-5">
+            <Reveal delay={0.08} className="h-full">
+              <div className="h-full rounded-[24px] bg-white p-7 sm:p-8">
+                <h3 className="font-display text-[24px] text-[var(--color-ink)] mb-4">{c.card1Title}</h3>
+                <p className="pp-lead !text-[15.5px]">{c.card1Body}</p>
+              </div>
             </Reveal>
 
-            {/* Two-col sub-grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-10 md:gap-16">
-              <Reveal delay={0.08}>
-                <p className="font-bricolage text-[11px] uppercase tracking-[0.14em] font-semibold text-[#C07A5A] mb-4">
-                  Design &amp; Atmosphere
-                </p>
-                <p className="font-bricolage text-[#16323C]/80 text-[15px] leading-relaxed">
-                  We begin with space—clear, ordered, and intentional. Materials are chosen for how they perform over time: fabrics that soften, surfaces that acquire depth, and art that brings quiet presence to the space.
-                </p>
-              </Reveal>
-
-              <Reveal delay={0.14}>
-                <p className="font-bricolage text-[11px] uppercase tracking-[0.14em] font-semibold text-[#C07A5A] mb-4">
-                  What Defines Our Work
-                </p>
-                <ul className="flex flex-col gap-3 mb-6">
-                  {LIST_ITEMS.map((item) => (
-                    <li key={item} className="font-bricolage text-[#16323C]/80 text-[15px]">
+            <Reveal delay={0.16} className="h-full">
+              <div className="h-full rounded-[24px] bg-white p-7 sm:p-8">
+                <h3 className="font-display text-[24px] text-[var(--color-ink)] mb-4">{c.card2Title}</h3>
+                <motion.ul
+                  initial="hidden"
+                  data-pp-no-rv whileInView="show"
+                  viewport={{ once: true }}
+                  transition={{ staggerChildren: 0.08, delayChildren: 0.3 }}
+                  className="flex flex-col divide-y divide-[var(--color-line)] mb-6"
+                >
+                  {LIST_ITEMS.map((item, i) => (
+                    <motion.li
+                      key={item}
+                      variants={{ hidden: { opacity: 0, x: -10 }, show: { opacity: 1, x: 0, transition: { duration: 0.6, ease: EASE } } }}
+                      className="flex items-baseline gap-4 py-3 font-sans text-[var(--color-ink-soft)] text-[15px]"
+                    >
+                      <span className="text-[12px] tracking-[0.14em] text-[var(--color-papaya)]">{String(i + 1).padStart(2, "0")}</span>
                       {item}
-                    </li>
+                    </motion.li>
                   ))}
-                </ul>
-                <p className="font-bricolage text-[#16323C] text-[15px] font-medium leading-snug">
-                  The result is a home that feels quiet, grounded, and complete.
-                </p>
-              </Reveal>
-            </div>
+                </motion.ul>
+                {c.card2Closing && (
+                  <p className="font-display text-[19px] text-[var(--color-ink)] leading-snug">{c.card2Closing}</p>
+                )}
+              </div>
+            </Reveal>
           </div>
-
         </div>
-      </Container>
+      </div>
     </section>
   );
 }

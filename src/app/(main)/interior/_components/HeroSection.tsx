@@ -1,73 +1,98 @@
+"use client";
+
+import { useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import Reveal from "@/components/ui/Reveal";
-import { Button } from "@/components/ui/button";
+import { motion, useScroll, useTransform } from "motion/react";
+import { ArrowRight } from "lucide-react";
+import { MaskedHeading } from "@/components/ui/SectionHeading";
 
-export default function HeroSection() {
+const EASE = [0.22, 1, 0.36, 1] as const;
+
+/** One item per line → list. */
+const lines = (v?: string) => (v ?? "").split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+
+export default function HeroSection({ c }: { c: Record<string, string> }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
+  const imgY = useTransform(scrollYProgress, [0, 1], ["0%", "12%"]);
+
   return (
-    <section
-      className="bg-white grid grid-cols-1 lg:grid-cols-2"
-      style={{ minHeight: "calc(100vh - var(--navbar-h))", paddingTop: "var(--navbar-h)" }}
-    >
-      <div className="flex flex-col justify-center px-[5%] sm:px-8 md:px-14 lg:px-16 xl:px-20 py-16 lg:py-24">
-        <Reveal>
-          <h1
-            className="font-playfair italic font-normal text-[#16323C] leading-[1.08]"
-            style={{ fontSize: "clamp(2rem, 5vw, 4.8rem)" }}
+    <section ref={ref} className="bg-white pt-24 sm:pt-28 lg:pt-32 pb-[clamp(2.5rem,4.5vw,4.5rem)]">
+      <div className="pp-container grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-12 lg:gap-16 items-center">
+        <div className="lg:col-span-7 order-2 lg:order-1">
+          <MaskedHeading
+            as="h1"
+            text={c.title}
+            animateOnMount
+            delay={0.2}
+            className="font-display text-[clamp(2.2rem,4vw,3.9rem)] leading-[1.08] text-[var(--color-ink)] max-w-[16ch]"
+          />
+
+          <motion.p
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.9, delay: 0.9, ease: EASE }}
+            className="pp-lead mt-5 sm:mt-8 max-w-[460px]"
           >
-            Refined Spaces.<br className="hidden md:inline" />{" "}
-            Effortlessly Lived In.<br className="hidden md:inline" />{" "}
-            Designed with precision.<br className="hidden md:inline" />{" "}
-            Experienced with ease.
-          </h1>
+            {c.description}
+          </motion.p>
 
-          <p className="font-bricolage text-[#16323C]/80 text-[15px] leading-relaxed mt-10 max-w-[400px]">
-            Pink Papaya Studio creates interiors where architecture, material, and atmosphere are held in quiet balance. Based in Goa, each space is shaped by light, climate, and landscape—resulting in homes that feel settled, enduring, and complete.
-          </p>
-
-          <div className="grid grid-cols-2 gap-8 mt-10 pt-8 border-t border-neutral-150 max-w-[400px]">
+          <motion.div
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.9, delay: 1.05, ease: EASE }}
+            className="grid grid-cols-1 sm:grid-cols-2 gap-6 sm:gap-8 mt-7 sm:mt-10 pt-6 sm:pt-8 border-t border-[var(--color-line)] max-w-[560px]"
+          >
             <div>
-              <p className="font-bricolage text-[11px] uppercase tracking-[0.14em] text-[#C07A5A] font-semibold mb-3">
-                A Slower Way of Living
-              </p>
-              <p className="font-bricolage text-[#16323C]/70 text-[13px] leading-relaxed">
-                These are homes defined by absence as much as presence. They hold their composure when unoccupied.
-              </p>
+              <h2 className="font-display text-[20px] text-[var(--color-ink)] mb-2">{c.col1Title}</h2>
+              <p className="font-sans text-[var(--color-ink-soft)] text-[14.5px] leading-relaxed">{c.col1Body}</p>
             </div>
             <div>
-              <p className="font-bricolage text-[11px] uppercase tracking-[0.14em] text-[#C07A5A] font-semibold mb-3">
-                Philosophy
-              </p>
+              <h2 className="font-display text-[20px] text-[var(--color-ink)] mb-2">{c.col2Title}</h2>
               <ul className="flex flex-col gap-1.5">
-                {["Clarity over complexity", "Material honesty", "Measured restraint"].map((item) => (
-                  <li key={item} className="font-bricolage text-[#16323C]/70 text-[13px]">
+                {lines(c.col2List).map((item) => (
+                  <li key={item} className="flex items-center gap-2.5 font-sans text-[var(--color-ink-soft)] text-[14.5px]">
+                    <span className="h-1 w-1 rounded-full bg-[var(--color-papaya)]" />
                     {item}
                   </li>
                 ))}
               </ul>
             </div>
-          </div>
+          </motion.div>
 
-          <div className="mt-10">
-            <Button asChild variant="black" size="lg" className="font-bricolage uppercase tracking-[0.16em]">
-              <Link href="/contact">Enquire Now</Link>
-            </Button>
-          </div>
-        </Reveal>
-      </div>
+          <motion.div
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.9, delay: 1.2, ease: EASE }}
+            className="mt-7 sm:mt-10"
+          >
+            <Link href={c.buttonHref || "/contact"} className="pp-btn pp-btn--dark">
+              {c.buttonLabel || "Enquire Now"} <ArrowRight className="w-4 h-4" />
+            </Link>
+          </motion.div>
+        </div>
 
-      <div className="flex items-center justify-center px-[5%] sm:px-8 pb-12 lg:pb-0 lg:px-8 xl:px-14 lg:items-start lg:py-[5vh]">
-        <Reveal className="w-full max-w-[480px] h-full" delay={0.15}>
-          <div className="relative w-full rounded-2xl overflow-hidden bg-neutral-100" style={{ aspectRatio: "3 / 4" }}>
-            <Image
-              src="/images/coastal-calm.png"
-              alt="Pink Papaya interior"
-              fill
-              className="object-cover"
-              priority
-            />
-          </div>
-        </Reveal>
+        <div className="lg:col-span-5 order-1 lg:order-2">
+          <motion.div
+            initial={{ clipPath: "inset(14% 14% 14% 14% round 32px)", opacity: 0.3 }}
+            animate={{ clipPath: "inset(0% 0% 0% 0% round 32px)", opacity: 1 }}
+            transition={{ duration: 1.4, ease: EASE }}
+            className="relative w-full max-w-[560px] mx-auto overflow-hidden rounded-[28px] sm:rounded-[32px] bg-[var(--color-sand)] aspect-[4/3] sm:aspect-[4/4] lg:aspect-[3/4]"
+          >
+            <motion.div style={{ y: imgY }} className="absolute inset-[-6%_0]">
+              <Image
+                src={c.image}
+                unoptimized={/^https?:/.test(c.image)}
+                alt="Pink Papaya interior"
+                fill
+                sizes="(max-width: 1024px) 100vw, 40vw"
+                className="object-cover pp-kenburns"
+                priority
+              />
+            </motion.div>
+          </motion.div>
+        </div>
       </div>
     </section>
   );

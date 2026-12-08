@@ -1,8 +1,11 @@
 "use client";
 
-import { useMemo, useCallback, useState } from "react";
+import { useMemo, useCallback, useState, useEffect } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
-import { SlidersHorizontal, X } from "lucide-react";
+import { SlidersHorizontal, X, SearchX } from "lucide-react";
+
+const EASE = [0.22, 1, 0.36, 1] as const;
 import StayCard from "./StayCard";
 import FilterBar from "./FilterBar";
 
@@ -44,6 +47,9 @@ export default function StaysGridWithFilters({ stays, locations, propertyTypes, 
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  // Show the list in pages so phones don't face one endless column.
+  const PAGE = 12;
+  const [visibleCount, setVisibleCount] = useState(PAGE);
 
   const selectedPropertyType = searchParams.get("type") || "";
   const selectedBedrooms = parseInt(searchParams.get("bedrooms") || "1", 10);
@@ -205,85 +211,180 @@ export default function StaysGridWithFilters({ stays, locations, propertyTypes, 
     selectedCollections.length > 0,
   ].filter(Boolean).length;
 
+  // Lock page scroll while the mobile filter sheet is open.
+  useEffect(() => {
+    if (!mobileFiltersOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [mobileFiltersOpen]);
+
+  // New filters → start again from the first page.
+  const filterKey = searchParams.toString();
+  useEffect(() => {
+    setVisibleCount(PAGE);
+  }, [filterKey]);
+
+  const filterPanel = (
+    <FilterBar
+      propertyTypes={propertyTypes}
+      locations={locations}
+      collections={collections}
+      selectedPropertyType={selectedPropertyType}
+      selectedBedrooms={selectedBedrooms}
+      selectedLocations={selectedLocations}
+      selectedCollections={selectedCollections}
+      onPropertyTypeChange={handlePropertyType}
+      onBedroomsChange={handleBedrooms}
+      onLocationsChange={handleLocations}
+      onCollectionsChange={handleCollections}
+      onClearFilters={handleClearFilters}
+      className="w-full"
+    />
+  );
+
   return (
-    <div className="flex flex-col lg:flex-row gap-8 xl:gap-10 items-start">
-      {/* Mobile filter toggle */}
-      <div className="lg:hidden w-full flex items-center justify-between">
+    <div className="flex flex-col lg:flex-row gap-8 xl:gap-12 items-start">
+      {/* Mobile / tablet bar */}
+      <div className="lg:hidden w-full flex items-center justify-between gap-4">
+        <p className="font-display text-[22px] text-[var(--color-ink)]">
+          {filteredStays.length} <em className="text-[var(--color-papaya)]">{filteredStays.length === 1 ? "stay" : "stays"}</em>
+        </p>
         <button
-          onClick={() => setMobileFiltersOpen((v) => !v)}
-          className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-neutral-200 text-sm font-medium text-neutral-700 hover:border-[#16323C]/40 hover:text-[#16323C] transition-all duration-200 active:scale-[0.97]"
+          onClick={() => setMobileFiltersOpen(true)}
+          className="pp-btn pp-btn--ghost !min-h-[44px] !px-5"
         >
-          {mobileFiltersOpen ? <X size={15} /> : <SlidersHorizontal size={15} />}
-          {mobileFiltersOpen ? "Close Filters" : "Filters"}
+          <SlidersHorizontal size={15} />
+          Filters
           {activeFilterCount > 0 && (
-            <span className="ml-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#16323C] text-white text-[9px] font-bold">
+            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[var(--color-papaya)] text-white text-[10px] font-bold tracking-normal">
               {activeFilterCount}
             </span>
           )}
         </button>
-        <p className="text-sm text-neutral-500">
-          {filteredStays.length} {filteredStays.length === 1 ? "stay" : "stays"}
-        </p>
       </div>
 
-      <aside className={`w-full lg:w-[250px] xl:w-[270px] shrink-0 ${mobileFiltersOpen ? "block" : "hidden"} lg:block`}>
-        <div className="sticky top-24">
-          <FilterBar
-            propertyTypes={propertyTypes}
-            locations={locations}
-            collections={collections}
-            selectedPropertyType={selectedPropertyType}
-            selectedBedrooms={selectedBedrooms}
-            selectedLocations={selectedLocations}
-            selectedCollections={selectedCollections}
-            onPropertyTypeChange={handlePropertyType}
-            onBedroomsChange={handleBedrooms}
-            onLocationsChange={handleLocations}
-            onCollectionsChange={handleCollections}
-            onClearFilters={handleClearFilters}
-          />
-        </div>
-      </aside>
+      {/* Mobile filter sheet */}
+      <AnimatePresence>
+        {mobileFiltersOpen && (
+          <motion.div className="lg:hidden fixed inset-0 z-[60]" initial={{ opacity: 1 }} exit={{ opacity: 1 }}>
+            <motion.button
+              type="button"
+              aria-label="Close filters"
+              onClick={() => setMobileFiltersOpen(false)}
+              className="absolute inset-0 bg-[rgba(14,35,43,0.45)] backdrop-blur-[2px]"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+            />
+            <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Filters"
+              initial={{ y: "100%" }}
+              animate={{ y: 0 }}
+              exit={{ y: "100%" }}
+              transition={{ duration: 0.5, ease: EASE }}
+              className="absolute inset-x-0 bottom-0 max-h-[88dvh] overflow-y-auto rounded-t-[28px] bg-[var(--color-sand)] p-3 pb-6"
+            >
+              <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-[var(--color-line)]" />
+              {filterPanel}
+              <button
+                type="button"
+                onClick={() => setMobileFiltersOpen(false)}
+                className="pp-btn pp-btn--primary w-full mt-4"
+              >
+                Show {filteredStays.length} {filteredStays.length === 1 ? "stay" : "stays"}
+              </button>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <aside className="hidden lg:flex w-[270px] xl:w-[290px] shrink-0 self-start sticky top-[var(--pp-sticky-top,6.5rem)] max-h-[calc(100dvh-var(--pp-sticky-top,6.5rem)-1.5rem)] transition-[top,max-height] duration-300 ease-in-out">{filterPanel}</aside>
 
       <div className="flex-1 min-w-0 w-full">
-        <div className="hidden lg:flex items-center justify-between mb-8">
-          <div className="font-bricolage text-[11px] font-semibold text-[#C07A5A] uppercase tracking-[0.18em]">
-            Showing {filteredStays.length} {filteredStays.length === 1 ? "stay" : "stays"}
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-6 xl:gap-7">
-          {filteredStays.length > 0 ? (
-            filteredStays.map((s) => (
-              <StayCard
-                key={s.id}
-                title={s.title}
-                imageUrl={s.imageUrl}
-                images={s.images}
-                area={s.area}
-                bed={s.bed}
-                guests={s.guests}
-                href={`/stays/${s.id}`}
-                pricePerNight={s.pricePerNight}
-                location={s.location}
-                amenities={s.amenities}
-              />
-            ))
-          ) : (
-            <div className="col-span-full bg-neutral-50 rounded-2xl border-2 border-dashed border-neutral-200 py-20 text-center">
-              <div className="max-w-xs mx-auto">
-                <p className="text-xl font-playfair italic font-normal text-[#16323C] mb-2">No stays match your criteria</p>
-                <p className="text-sm font-bricolage text-[#16323C]/70 mb-6 leading-relaxed">Try adjusting your filters to find your perfect stay.</p>
-                <button
-                  onClick={handleClearFilters}
-                  className="px-7 py-2.5 bg-[#16323C] text-white rounded-full font-bricolage text-xs uppercase tracking-[0.15em] font-semibold hover:bg-[#C07A5A] transition-colors cursor-pointer"
-                >
-                  Clear all filters
-                </button>
-              </div>
-            </div>
+        <div className="hidden lg:flex items-end justify-between mb-8">
+          <p className="font-display text-[28px] text-[var(--color-ink)] leading-none">
+            {filteredStays.length}{" "}
+            <em className="text-[var(--color-papaya)]">{filteredStays.length === 1 ? "stay" : "stays"}</em>
+            <span className="font-sans text-[14px] text-[var(--color-muted)] ml-3">across Goa</span>
+          </p>
+          {activeFilterCount > 0 && (
+            <button onClick={handleClearFilters} className="pp-link cursor-pointer">
+              Clear filters <X className="w-3.5 h-3.5" />
+            </button>
           )}
         </div>
+
+        <motion.div layout className="grid grid-cols-2 xl:grid-cols-3 gap-x-3 gap-y-4 sm:gap-5 xl:gap-6">
+          <AnimatePresence mode="popLayout">
+            {filteredStays.length > 0 ? (
+              filteredStays.slice(0, visibleCount).map((s, i) => (
+                <motion.div
+                  key={s.id}
+                  layout
+                  initial={{ opacity: 0, y: 30 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.2 } }}
+                  transition={{ duration: 0.7, delay: Math.min(i % PAGE, 8) * 0.06, ease: EASE }}
+                  className="h-full"
+                >
+                  <StayCard
+                    title={s.title}
+                    imageUrl={s.imageUrl}
+                    images={s.images}
+                    area={s.area}
+                    bed={s.bed}
+                    guests={s.guests}
+                    href={`/stays/${s.id}`}
+                    pricePerNight={s.pricePerNight}
+                    location={s.location}
+                    amenities={s.amenities}
+                    className="h-full"
+                  />
+                </motion.div>
+              ))
+            ) : (
+              <motion.div
+                key="empty"
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="col-span-full rounded-[24px] border border-dashed border-[var(--color-line)] bg-[var(--color-sand)]/60 py-20 px-6 text-center"
+              >
+                <span className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-white text-[var(--color-papaya)]">
+                  <SearchX className="w-6 h-6" strokeWidth={1.6} />
+                </span>
+                <p className="font-display text-[26px] text-[var(--color-ink)] mb-2">
+                  No stays match your <em className="text-[var(--color-papaya)]">criteria</em>
+                </p>
+                <p className="pp-lead !text-[15px] mb-7 max-w-sm mx-auto">
+                  Try adjusting your filters to find your perfect stay.
+                </p>
+                <button onClick={handleClearFilters} className="pp-btn pp-btn--dark">
+                  Clear all filters
+                </button>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </motion.div>
+
+        {filteredStays.length > visibleCount && (
+          <div className="mt-10 sm:mt-14 flex flex-col items-center gap-3">
+            <p className="font-sans text-[13px] text-[var(--color-muted)]">
+              Showing {Math.min(visibleCount, filteredStays.length)} of {filteredStays.length} stays
+            </p>
+            <button
+              type="button"
+              onClick={() => setVisibleCount((n) => n + PAGE)}
+              className="pp-btn pp-btn--dark"
+            >
+              Show more stays
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

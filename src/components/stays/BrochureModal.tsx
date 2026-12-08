@@ -2,8 +2,6 @@
 
 import { useState } from "react";
 import { X, FileText, Download, Check, Loader2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 
 interface BrochureModalProps {
   isOpen: boolean;
@@ -95,17 +93,17 @@ export default function BrochureModal({
   };
 
   return (
-    <div className="fixed inset-0 z-[100002] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-[100002] flex items-center justify-center p-4 bg-[var(--color-ink-deep)]/60 backdrop-blur-sm animate-in fade-in duration-200">
       {/* Backdrop overlay click */}
       <div className="fixed inset-0" onClick={handleResetAndClose} />
 
       {/* Modal Dialog Card */}
-      <div className="relative w-full max-w-lg rounded-3xl bg-white shadow-2xl border border-neutral-100 p-6 sm:p-8 md:p-10 z-10 animate-in zoom-in-95 duration-200 font-bricolage">
+      <div className="relative w-full max-w-lg rounded-[28px] bg-white shadow-[0_40px_100px_-30px_rgba(14,35,43,0.55)] p-6 sm:p-8 md:p-10 z-10 animate-in fade-in zoom-in-95 slide-in-from-bottom-4 duration-300 font-sans max-h-[calc(100dvh-2rem)] overflow-y-auto">
         {/* Close button */}
         <button
           type="button"
           onClick={handleResetAndClose}
-          className="absolute top-5 right-5 w-9 h-9 rounded-full bg-neutral-100 hover:bg-neutral-200 text-neutral-600 flex items-center justify-center transition-colors cursor-pointer"
+          className="absolute top-5 right-5 w-9 h-9 rounded-full bg-[var(--color-sand)] hover:bg-[var(--color-ink)] hover:text-white text-[var(--color-ink)] flex items-center justify-center transition-colors cursor-pointer"
           aria-label="Close modal"
         >
           <X className="w-4 h-4" />
@@ -114,58 +112,42 @@ export default function BrochureModal({
         {submitted ? (
           /* Success Screen */
           <div className="text-center py-4 space-y-5">
-            <div className="w-16 h-16 rounded-full bg-[#F7F2EA] text-[#C07A5A] flex items-center justify-center mx-auto border border-[#C07A5A]/20">
+            <div className="w-16 h-16 rounded-full bg-[var(--color-sand)] text-[var(--color-papaya)] flex items-center justify-center mx-auto border border-[var(--color-papaya)]/20">
               <Check className="w-8 h-8" />
             </div>
 
             <div>
-              <p className="text-[11px] uppercase tracking-[0.18em] text-[#C07A5A] font-semibold mb-1">
-                Download Started
-              </p>
-              <h3 className="font-playfair italic font-normal text-2xl sm:text-3xl text-[#16323C] mb-2">
+              <p className="text-[13px] text-[var(--color-papaya)] font-medium mb-1">Download Started</p>
+              <h3 className="font-display font-normal text-2xl sm:text-3xl text-[var(--color-ink)] mb-2">
                 Thank you, {name}!
               </h3>
-              <p className="text-sm text-[#16323C]/70 max-w-sm mx-auto leading-relaxed">
-                Your brochure for <strong className="text-[#16323C]">{title}</strong> is downloading now. Our concierge team has also received your request.
+              <p className="text-sm text-[var(--color-ink)]/70 max-w-sm mx-auto leading-relaxed">
+                Your brochure for <strong className="text-[var(--color-ink)]">{title}</strong> is downloading now. Our concierge team has also received your request.
               </p>
             </div>
 
             <div className="pt-2 flex flex-col sm:flex-row gap-3 justify-center">
-              <Button
-                type="button"
-                onClick={triggerDownload}
-                variant="outline"
-                className="font-bricolage text-xs uppercase tracking-[0.14em] font-semibold rounded-xl"
-              >
-                <Download className="w-4 h-4 mr-2 text-[#C07A5A]" />
+              <button type="button" onClick={triggerDownload} className="pp-btn pp-btn--ghost">
+                <Download className="w-4 h-4" />
                 Download Again
-              </Button>
-              <Button
-                type="button"
-                onClick={handleResetAndClose}
-                className="bg-[#16323C] hover:bg-[#16323C]/90 text-white font-bricolage text-xs uppercase tracking-[0.14em] font-semibold rounded-xl"
-              >
+              </button>
+              <button type="button" onClick={handleResetAndClose} className="pp-btn pp-btn--dark">
                 Done
-              </Button>
+              </button>
             </div>
           </div>
         ) : (
           /* Form Screen */
           <div>
-            <div className="flex items-center gap-2 mb-3">
-              <span className="flex items-center justify-center w-7 h-7 rounded-lg bg-[#F7F2EA] text-[#C07A5A]">
-                <FileText className="w-4 h-4" />
-              </span>
-              <p className="text-[11px] uppercase tracking-[0.18em] text-[#C07A5A] font-semibold">
-                Property Brochure
-              </p>
-            </div>
+            <span className="mb-5 flex items-center justify-center w-12 h-12 rounded-full bg-[var(--color-blush)]/60 text-[var(--color-papaya)]">
+              <FileText className="w-5 h-5" strokeWidth={1.6} />
+            </span>
 
-            <h2 className="font-playfair italic font-normal text-2xl sm:text-3xl text-[#16323C] leading-snug mb-2">
+            <h2 className="font-display font-normal text-[28px] sm:text-[34px] text-[var(--color-ink)] leading-tight mb-2 pr-10">
               Download Brochure
             </h2>
-            <p className="text-xs sm:text-sm text-[#16323C]/70 mb-6 leading-relaxed">
-              Please enter your details to receive the curated digital brochure and floor plans for <strong className="text-[#16323C]">{title}</strong>.
+            <p className="text-[14.5px] text-[var(--color-ink-soft)] mb-6 leading-relaxed">
+              Please enter your details to receive the curated digital brochure and floor plans for <strong className="text-[var(--color-ink)]">{title}</strong>.
             </p>
 
             {error && (
@@ -176,44 +158,44 @@ export default function BrochureModal({
 
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="block text-[11px] uppercase tracking-[0.14em] font-semibold text-[#16323C]/80 mb-1.5">
-                  Full Name <span className="text-[#C07A5A]">*</span>
+                <label className="pp-label">
+                  Full Name <span className="text-[var(--color-papaya)]">*</span>
                 </label>
-                <Input
+                <input
                   type="text"
                   required
                   placeholder="e.g. Maya Patel"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="h-11 rounded-xl border-neutral-200 text-sm focus:border-[#C07A5A]"
+                  className="pp-input"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] uppercase tracking-[0.14em] font-semibold text-[#16323C]/80 mb-1.5">
-                  Email Address <span className="text-[#C07A5A]">*</span>
+                <label className="pp-label">
+                  Email Address <span className="text-[var(--color-papaya)]">*</span>
                 </label>
-                <Input
+                <input
                   type="email"
                   required
                   placeholder="e.g. maya@example.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="h-11 rounded-xl border-neutral-200 text-sm focus:border-[#C07A5A]"
+                  className="pp-input"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] uppercase tracking-[0.14em] font-semibold text-[#16323C]/80 mb-1.5">
-                  Phone / WhatsApp <span className="text-[#C07A5A]">*</span>
+                <label className="pp-label">
+                  Phone / WhatsApp <span className="text-[var(--color-papaya)]">*</span>
                 </label>
-                <Input
+                <input
                   type="tel"
                   required
                   placeholder="e.g. +91 98765 43210"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  className="h-11 rounded-xl border-neutral-200 text-sm focus:border-[#C07A5A]"
+                  className="pp-input"
                 />
               </div>
 
@@ -230,26 +212,22 @@ export default function BrochureModal({
               />
 
               <div className="pt-2">
-                <Button
-                  type="submit"
-                  disabled={submitting}
-                  className="w-full h-12 bg-[#16323C] hover:bg-[#16323C]/90 text-white font-bricolage text-xs uppercase tracking-[0.16em] font-semibold rounded-xl flex items-center justify-center gap-2 cursor-pointer shadow-sm active:scale-[0.99] transition-all"
-                >
+                <button type="submit" disabled={submitting} className="pp-btn pp-btn--dark w-full justify-center disabled:opacity-70">
                   {submitting ? (
                     <>
-                      <Loader2 className="w-4 h-4 animate-spin text-[#C07A5A]" />
+                      <Loader2 className="w-4 h-4 animate-spin text-[var(--color-papaya)]" />
                       <span>Preparing Download...</span>
                     </>
                   ) : (
                     <>
-                      <Download className="w-4 h-4 text-[#C07A5A]" />
+                      <Download className="w-4 h-4 " />
                       <span>Download Brochure</span>
                     </>
                   )}
-                </Button>
+                </button>
               </div>
 
-              <p className="text-[10px] text-center text-neutral-400">
+              <p className="text-[12px] text-center text-[var(--color-muted)]">
                 We respect your privacy. No unsolicited emails or spam.
               </p>
             </form>

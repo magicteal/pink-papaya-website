@@ -51,6 +51,11 @@ export default function Navbar({ className }: { className?: string }) {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
+  // Sticky panels (e.g. the stays filter) sit just under the bar, and rise when it hides.
+  useEffect(() => {
+    document.documentElement.style.setProperty("--pp-sticky-top", visible || menuOpen ? "6.5rem" : "1.5rem");
+  }, [visible, menuOpen]);
+
   useEffect(() => {
     setMenuOpen(false);
     setContactOpen(false);
@@ -100,7 +105,7 @@ export default function Navbar({ className }: { className?: string }) {
   return (
     <header
       className={cn(
-        "fixed top-0 left-0 right-0 w-full z-50 transition-all duration-300 ease-in-out pt-2 sm:pt-2.5 px-4 sm:px-5 lg:px-7 pointer-events-none",
+        "fixed top-0 left-0 right-0 w-full z-50 transition-all duration-300 ease-in-out pt-4 sm:pt-5 lg:pt-7 px-4 sm:px-5 lg:px-7 pointer-events-none",
         visible || menuOpen
           ? "translate-y-0 opacity-100"
           : "-translate-y-full opacity-0 pointer-events-none",
@@ -109,9 +114,9 @@ export default function Navbar({ className }: { className?: string }) {
     >
       <div
         className={cn(
-          "w-full mx-auto bg-white/95 backdrop-blur-md border border-neutral-200/70 transition-all duration-300 pointer-events-auto px-4 sm:px-5 md:px-7 2xl:px-9 py-1.5 sm:py-2 2xl:py-3",
+          "w-full mx-auto bg-white/85 backdrop-blur-xl backdrop-saturate-150 border border-white/60 transition-all duration-300 pointer-events-auto px-4 sm:px-5 md:px-7 2xl:px-9 py-1.5 sm:py-2 2xl:py-3",
           menuOpen ? "rounded-3xl" : "rounded-full",
-          scrolled ? "shadow-[0_8px_30px_rgba(0,0,0,0.08)] border-neutral-200" : "shadow-sm"
+          scrolled ? "shadow-[0_10px_40px_-12px_rgba(22,50,60,0.25)] bg-white/92" : "shadow-[0_4px_24px_-8px_rgba(22,50,60,0.18)]"
         )}
       >
         <div className="flex items-center justify-between relative">
@@ -128,7 +133,7 @@ export default function Navbar({ className }: { className?: string }) {
           </Link>
 
           {/* Desktop nav — centered */}
-          <nav className="hidden md:flex absolute left-1/2 -translate-x-1/2 items-center gap-6 lg:gap-8 2xl:gap-11 font-bricolage">
+          <nav className="hidden lg:flex absolute left-1/2 -translate-x-1/2 items-center gap-6 lg:gap-8 2xl:gap-11 font-sans">
             {NAV_ITEMS.map((it) => {
               const active = isActive(it.href);
               return (
@@ -136,16 +141,16 @@ export default function Navbar({ className }: { className?: string }) {
                   key={it.href}
                   href={it.href}
                   className={cn(
-                    "text-[11px] lg:text-[12px] 2xl:text-[13.5px] font-semibold tracking-[0.08em] uppercase transition-colors group relative py-0.5",
+                    "text-[12px] lg:text-[12.5px] 2xl:text-[13.5px] font-semibold tracking-[0.14em] uppercase transition-colors group relative py-0.5",
                     active
-                      ? "text-[#C07A5A]"
-                      : "text-neutral-600 hover:text-neutral-900"
+                      ? "text-[var(--color-papaya)]"
+                      : "text-[var(--color-ink-soft)] hover:text-[var(--color-ink)]"
                   )}
                 >
                   {it.label}
                   <span
                     className={cn(
-                      "absolute bottom-0 left-0 h-[2px] bg-[#C07A5A] transition-[width] duration-300 ease-out rounded-full",
+                      "absolute bottom-0 left-0 h-[2px] bg-[var(--color-papaya)] transition-[width] duration-300 ease-out rounded-full",
                       active ? "w-full" : "w-0 group-hover:w-full"
                     )}
                   />
@@ -157,11 +162,11 @@ export default function Navbar({ className }: { className?: string }) {
           {/* Right side */}
           <div className="flex items-center gap-3">
             {/* Contact dropdown (Desktop only) */}
-            <div className="relative hidden md:block">
+            <div className="relative hidden lg:block">
               <button
                 ref={contactBtnRef}
                 type="button"
-                className="bg-[#C07A5A] hover:bg-[#A04415] active:scale-95 text-white rounded-full px-4.5 sm:px-5.5 2xl:px-7 py-1.5 sm:py-2 2xl:py-2.5 text-[10.5px] sm:text-[11.5px] 2xl:text-[13px] font-semibold tracking-[0.14em] uppercase shadow-sm transition-all duration-200 cursor-pointer font-bricolage"
+                className="bg-[var(--color-papaya)] hover:bg-[var(--color-papaya-deep)] active:scale-95 text-white rounded-full px-4.5 sm:px-5.5 2xl:px-7 py-2 sm:py-2.5 2xl:py-3 text-[11px] sm:text-[11.5px] 2xl:text-[12.5px] font-semibold tracking-[0.16em] uppercase transition-all duration-300 hover:shadow-[0_8px_20px_-6px_rgba(196,112,79,0.6)] cursor-pointer font-sans"
                 onClick={() => setContactOpen((v) => !v)}
                 aria-expanded={contactOpen}
                 aria-haspopup="true"
@@ -172,26 +177,26 @@ export default function Navbar({ className }: { className?: string }) {
               {contactOpen && (
                 <div
                   ref={contactRef}
-                  className="absolute right-0 top-full mt-3 w-[310px] max-w-[calc(100vw-32px)] rounded-2xl bg-white border border-neutral-100 shadow-[0_12px_36px_rgba(0,0,0,0.12)] overflow-hidden z-50 animate-in fade-in slide-in-from-top-2 duration-150"
+                  className="absolute right-0 top-full mt-3 w-[310px] max-w-[calc(100vw-32px)] rounded-2xl bg-white border border-[var(--color-line)] shadow-[0_12px_36px_rgba(0,0,0,0.12)] overflow-hidden z-50 animate-in fade-in slide-in-from-top-2 duration-150"
                 >
                   <a
                     href="tel:+919226591522"
-                    className="flex items-center gap-3 px-5 py-4 text-[13px] text-[#16323C] hover:bg-[#F7F2EA] transition-all duration-200 font-bricolage"
+                    className="flex items-center gap-3 px-5 py-4 text-[13px] text-[var(--color-ink)] hover:bg-[var(--color-sand)] transition-all duration-200 font-sans"
                   >
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#F7F2EA]">
-                      <Phone size={13} className="text-[#C07A5A]" />
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--color-sand)]">
+                      <Phone size={13} className="text-[var(--color-papaya)]" />
                     </span>
-                    <span className="font-semibold text-neutral-800">+91 9226591522</span>
+                    <span className="font-semibold text-[var(--color-ink)]">+91 9226591522</span>
                   </a>
-                  <div className="h-px bg-neutral-100 mx-5" />
+                  <div className="h-px bg-[var(--color-line)] mx-5" />
                   <a
                     href="mailto:reservations@pinkpapayastays.com"
-                    className="flex items-center gap-3 px-5 py-4 hover:bg-[#F7F2EA] transition-all duration-200 font-bricolage min-w-0 overflow-hidden"
+                    className="flex items-center gap-3 px-5 py-4 hover:bg-[var(--color-sand)] transition-all duration-200 font-sans min-w-0 overflow-hidden"
                   >
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#F7F2EA]">
-                      <Mail size={13} className="text-[#C07A5A]" />
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--color-sand)]">
+                      <Mail size={13} className="text-[var(--color-papaya)]" />
                     </span>
-                    <span className="text-[12px] text-neutral-800 font-medium truncate min-w-0">reservations@pinkpapayastays.com</span>
+                    <span className="text-[12px] text-[var(--color-ink)] font-medium truncate min-w-0">reservations@pinkpapayastays.com</span>
                   </a>
                 </div>
               )}
@@ -200,7 +205,7 @@ export default function Navbar({ className }: { className?: string }) {
             {/* Mobile menu button */}
             <button
               ref={menuBtnRef}
-              className="md:hidden flex items-center justify-center w-11 h-11 rounded-full text-neutral-800 hover:text-black hover:bg-neutral-100/60 transition-colors cursor-pointer"
+              className="lg:hidden flex items-center justify-center w-11 h-11 rounded-full text-[var(--color-ink)] hover:text-[var(--color-ink)] hover:bg-[var(--color-sand)] transition-colors cursor-pointer"
               onClick={() => setMenuOpen((v) => !v)}
               aria-label="Toggle menu"
             >
@@ -213,11 +218,11 @@ export default function Navbar({ className }: { className?: string }) {
         <div
           ref={mobileMenuRef}
           className={cn(
-            "md:hidden overflow-hidden transition-all duration-300 ease-in-out",
-            menuOpen ? "max-h-[400px] opacity-100 pt-4 mt-3 border-t border-neutral-100" : "max-h-0 opacity-0"
+            "lg:hidden overflow-hidden transition-all duration-300 ease-in-out",
+            menuOpen ? "max-h-[400px] opacity-100 pt-4 mt-3 border-t border-[var(--color-line)]" : "max-h-0 opacity-0"
           )}
         >
-          <nav className="flex flex-col font-bricolage divide-y divide-neutral-100">
+          <nav className="flex flex-col font-sans divide-y divide-[var(--color-line)]">
             {NAV_ITEMS.map((it) => {
               const active = isActive(it.href);
               return (
@@ -228,8 +233,8 @@ export default function Navbar({ className }: { className?: string }) {
                   className={cn(
                     "py-3 text-[13px] tracking-wider uppercase font-semibold transition-colors",
                     active
-                      ? "text-[#C07A5A]"
-                      : "text-neutral-600 hover:text-neutral-900"
+                      ? "text-[var(--color-papaya)]"
+                      : "text-[var(--color-ink-soft)] hover:text-[var(--color-ink)]"
                   )}
                 >
                   {it.label}
@@ -240,18 +245,18 @@ export default function Navbar({ className }: { className?: string }) {
           <div className="pt-4 pb-2 flex flex-col gap-3">
             <button
               type="button"
-              className="w-full justify-center bg-[#C07A5A] hover:bg-[#A04415] text-white rounded-full py-3 text-xs font-semibold tracking-wider uppercase shadow-sm font-bricolage"
+              className="w-full justify-center bg-[var(--color-papaya)] hover:bg-[var(--color-papaya-deep)] text-white rounded-full py-3 text-xs font-semibold tracking-wider uppercase shadow-sm font-sans"
               onClick={() => setContactOpen(!contactOpen)}
             >
               GET IN TOUCH
             </button>
             {contactOpen && (
-              <div className="flex flex-col gap-2 pt-2 text-xs text-neutral-600 font-bricolage px-1">
-                <a href="tel:+919226591522" className="flex items-center gap-2 hover:text-[#C07A5A]">
-                  <Phone size={13} className="text-[#C07A5A]" /> +91 9226591522
+              <div className="flex flex-col gap-2 pt-2 text-xs text-[var(--color-ink-soft)] font-sans px-1">
+                <a href="tel:+919226591522" className="flex items-center gap-2 hover:text-[var(--color-papaya)]">
+                  <Phone size={13} className="text-[var(--color-papaya)]" /> +91 9226591522
                 </a>
-                <a href="mailto:reservations@pinkpapayastays.com" className="flex items-center gap-2 hover:text-[#C07A5A]">
-                  <Mail size={13} className="text-[#C07A5A]" /> reservations@pinkpapayastays.com
+                <a href="mailto:reservations@pinkpapayastays.com" className="flex items-center gap-2 hover:text-[var(--color-papaya)]">
+                  <Mail size={13} className="text-[var(--color-papaya)]" /> reservations@pinkpapayastays.com
                 </a>
               </div>
             )}

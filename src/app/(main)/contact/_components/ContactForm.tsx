@@ -1,12 +1,9 @@
 "use client";
 
 import { useState, FormEvent } from "react";
-import { Button } from "@/components/ui/button";
 
-const inputClass =
-  "w-full rounded-xl bg-[#F7F2EA] border-none px-5 py-4 text-sm text-neutral-900 placeholder:text-neutral-400 outline-none focus:ring-1 focus:ring-[#C07A5A]/20 transition-all font-bricolage";
-const labelClass =
-  "text-[11px] uppercase tracking-[0.14em] font-semibold text-[#C07A5A] ml-1 font-bricolage";
+const inputClass = "pp-input";
+const labelClass = "pp-label";
 
 export default function ContactForm() {
   const [data, setData] = useState({ name: "", phone: "", email: "", message: "" });
@@ -35,44 +32,45 @@ export default function ContactForm() {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-8">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="space-y-2">
+    <form onSubmit={handleSubmit} className="space-y-5">
+      <h2 className="font-display text-[28px] sm:text-[32px] leading-tight text-[var(--color-ink)] !mb-6">Send a <em className="italic text-[var(--color-papaya)]">message</em></h2>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div>
           <label htmlFor="name" className={labelClass}>Name</label>
           <input id="name" name="name" type="text" placeholder="Jane Doe" required
             value={data.name} onChange={onChange} className={inputClass} />
         </div>
-        <div className="space-y-2">
+        <div>
           <label htmlFor="phone" className={labelClass}>Phone Number</label>
-          <input id="phone" name="phone" type="tel" placeholder="(555) 000-0000"
+          <input id="phone" name="phone" type="tel" placeholder="+91 90000 00000"
             value={data.phone} onChange={onChange} className={inputClass} />
         </div>
       </div>
 
-      <div className="space-y-2">
+      <div>
         <label htmlFor="email" className={labelClass}>Email</label>
         <input id="email" name="email" type="email" placeholder="jane@example.com" required
           value={data.email} onChange={onChange} className={inputClass} />
       </div>
 
-      <div className="space-y-2">
+      <div>
         <label htmlFor="message" className={labelClass}>Message</label>
         <textarea id="message" name="message" rows={4} required
           placeholder="How can we make your stay exceptional?"
           value={data.message} onChange={onChange}
-          className={`${inputClass} resize-none`} />
+          className={inputClass} />
       </div>
 
       {/* Honeypot — hidden from real users */}
       <input type="text" name="website" value={website} onChange={(e) => setWebsite(e.target.value)}
         tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
 
-      <Button type="submit" size="lg" className="w-full py-7 font-bricolage text-xs uppercase tracking-[0.15em] font-semibold rounded-full bg-[#16323C] hover:bg-[#C07A5A] transition-colors cursor-pointer" disabled={status === "submitting"}>
+      <button type="submit" className="pp-btn pp-btn--dark w-full justify-center !mt-8 disabled:opacity-70" disabled={status === "submitting"}>
         {status === "submitting" ? "Sending..." : status === "success" ? "Message Sent!" : "Send Message"}
-      </Button>
+      </button>
 
       {status === "success" && (
-        <p className="text-center text-sm text-[#16323C]">
+        <p className="text-center text-sm text-[var(--color-ink)]" role="status">
           Thank you! We&apos;ll get back to you shortly.
         </p>
       )}

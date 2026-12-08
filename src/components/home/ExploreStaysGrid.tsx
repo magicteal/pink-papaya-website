@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import Reveal from "@/components/ui/Reveal";
+import { useEffect, useRef, useState } from "react";
+import { motion } from "motion/react";
 import StayCard from "@/components/StayCard";
-import { ArrowRight } from "lucide-react";
+import SectionHeading from "@/components/ui/SectionHeading";
+import ViewAllLink from "@/components/ui/ViewAllLink";
+import SwipeDots from "@/components/ui/SwipeDots";
 
 type Stay = {
   id: string;
@@ -20,15 +20,20 @@ type Stay = {
   featuredOnHome?: boolean;
 };
 
+const EASE = [0.22, 1, 0.36, 1] as const;
+
+/** Phones get a swipeable row of up to this many cards; desktop shows the first three. */
+const MOBILE_COUNT = 6;
+const DESKTOP_COUNT = 3;
+
 export default function ExploreStaysGrid({
   content,
 }: {
   content?: { heading?: string; description?: string };
 }) {
-  const router = useRouter();
   const [stays, setStays] = useState<Stay[]>([]);
-  const [showAll, setShowAll] = useState(false);
   const [loading, setLoading] = useState(true);
+  const rowRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     fetch("/api/stays")
@@ -41,75 +46,83 @@ export default function ExploreStaysGrid({
       .catch(() => setLoading(false));
   }, []);
 
-  // Display 3 cards initially, expand to 6 when showAll is true
-  const visibleStays = showAll ? stays.slice(0, 6) : stays.slice(0, 3);
+  const shown = stays.slice(0, MOBILE_COUNT);
+  const heading = content?.heading
+    ? content.heading.includes("*")
+      ? content.heading
+      : content.heading.replace(/(\S+)$/, "*$1*")
+    : "Explore *stays*";
+
+  const rowClass =
+    "flex md:grid md:grid-cols-3 gap-4 lg:gap-6 overflow-x-auto md:overflow-visible snap-x snap-mandatory scroll-px-[5vw] -mx-[5vw] px-[5vw] md:mx-0 md:px-0 no-scrollbar";
+  const cellClass = "snap-start shrink-0 w-[84%] sm:w-[60%] md:w-auto";
 
   return (
-    <section id="explore" className="pt-4 sm:pt-6 md:pt-8 pb-8 sm:pb-10 md:pb-12 bg-white">
-      <div className="w-[90%] max-w-[1400px] mx-auto">
-        <Reveal>
-          {/* Header Row: Title on Left, VIEW ALL -> on Right */}
-          <div className="flex items-center justify-between mb-5 sm:mb-7">
-            <h2 className="font-playfair italic font-normal text-2xl sm:text-3xl md:text-4xl lg:text-[40px] text-[#16323C] tracking-tight">
-              {content?.heading || "Explore Stays"}
-            </h2>
+    <section id="explore" className="bg-white pt-8 sm:pt-10 lg:pt-12 pb-[clamp(2.5rem,5vw,5rem)]">
+      <div className="pp-container" style={{ maxWidth: 1400 }}>
+        <SectionHeading
+          title={heading}
+          className="mb-5 sm:mb-8"
+          action={<ViewAllLink href="/stays" />}
+        />
 
-            <button
-              type="button"
-              onClick={() => setShowAll((v) => !v)}
-              className="font-bricolage text-[#C07A5A] hover:text-[#A04415] font-semibold text-xs sm:text-sm uppercase tracking-[0.16em] flex items-center gap-1.5 transition-colors cursor-pointer group"
-            >
-              <span>{showAll ? "SHOW LESS" : "VIEW ALL"}</span>
-              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform duration-200" />
-            </button>
+        {loading ? (
+          <div className={rowClass} data-pp-no-rv>
+            {Array.from({ length: 3 }).map((_, i) => (
+              <div key={i} className={`${cellClass} rounded-[20px] border border-[var(--color-line)] overflow-hidden`}>
+                <div className="aspect-[16/10] bg-[var(--color-sand)] animate-pulse" />
+                <div className="p-5 space-y-3">
+                  <div className="h-5 w-2/3 rounded bg-[var(--color-sand)] animate-pulse" />
+                  <div className="h-3 w-1/3 rounded bg-[var(--color-sand)] animate-pulse" />
+                  <div className="h-3 w-1/2 rounded bg-[var(--color-sand)] animate-pulse" />
+                </div>
+              </div>
+            ))}
           </div>
-
-          {/* Cards Grid — spans the same left/right edges as the header row above it */}
-          {loading ? (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5 lg:gap-6">
-              {Array.from({ length: 3 }).map((_, i) => (
-                <div
-                  key={i}
-                  className="rounded-2xl bg-neutral-100 animate-pulse aspect-[16/10]"
-                />
-              ))}
-            </div>
-          ) : visibleStays.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5 lg:gap-6">
-              {visibleStays.map((s) => (
-                <StayCard
+        ) : shown.length > 0 ? (
+          <>
+            <motion.div
+              ref={rowRef}
+              initial="hidden"
+              data-pp-no-rv
+              whileInView="show"
+              viewport={{ once: true, margin: "-8%" }}
+              className={rowClass}
+              aria-label="Featured stays"
+            >
+              {shown.map((s, i) => (
+                <motion.div
                   key={s.id}
-                  title={s.title}
-                  imageUrl={s.imageUrl}
-                  images={s.images}
-                  area={s.area}
-                  bed={s.bed}
-                  guests={s.guests}
-                  pricePerNight={s.pricePerNight}
-                  location={s.location}
-                  href={`/stays/${s.id}`}
-                />
-              ))}
-            </div>
-          ) : (
-            <p className="text-center text-neutral-500 py-10">No stays available right now.</p>
-          )}
-
-          {/* Bottom "EXPLORE MORE STAYS" Button (Appears when expanded) */}
-          {showAll && (
-            <div className="mt-10 sm:mt-14 flex justify-center animate-in fade-in duration-300">
-              <Link href="/stays">
-                <button
-                  type="button"
-                  className="bg-[#9E3B09] hover:bg-[#802F07] active:scale-95 text-white font-semibold text-xs sm:text-sm uppercase tracking-widest px-8 sm:px-10 py-3.5 sm:py-4 rounded-full shadow-md hover:shadow-lg transition-all duration-200 flex items-center gap-2.5 cursor-pointer group"
+                  variants={{
+                    hidden: { opacity: 0, y: 40 },
+                    show: { opacity: 1, y: 0, transition: { duration: 0.9, delay: (i % 3) * 0.12, ease: EASE } },
+                  }}
+                  className={`${cellClass} ${i >= DESKTOP_COUNT ? "md:hidden" : ""}`}
                 >
-                  <span>Explore More Stays</span>
-                  <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform duration-200" />
-                </button>
-              </Link>
-            </div>
-          )}
-        </Reveal>
+                  <StayCard
+                    title={s.title}
+                    imageUrl={s.imageUrl}
+                    images={s.images}
+                    area={s.area}
+                    bed={s.bed}
+                    guests={s.guests}
+                    pricePerNight={s.pricePerNight}
+                    location={s.location}
+                    href={`/stays/${s.id}`}
+                    className="h-full"
+                    variant="classic"
+                    photoSwipe={false}
+                  />
+                </motion.div>
+              ))}
+            </motion.div>
+
+            {/* Phone-only position dots */}
+            <SwipeDots rowRef={rowRef} count={shown.length} label="stay" className="md:hidden" />
+          </>
+        ) : (
+          <p className="text-center text-[var(--color-muted)] py-10">No stays available right now.</p>
+        )}
       </div>
     </section>
   );

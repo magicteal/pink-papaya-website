@@ -4,6 +4,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { DEFAULT_PLACEHOLDER } from "@/utils/image";
 import { isPreOptimizedMedia } from "@/lib/media-url";
+import { ArrowRight } from "lucide-react";
+import Reveal from "@/components/ui/Reveal";
+import ReadingProgress from "@/components/blog/ReadingProgress";
+import { MaskedHeading } from "@/components/ui/SectionHeading";
+import JsonLd from "@/components/seo/JsonLd";
+import { pageMetadata, articleJsonLd, breadcrumbJsonLd, toDescription } from "@/lib/seo";
 
 function estimateReadTime(content) {
   const words = content.split(/\s+/).length;
@@ -23,7 +29,7 @@ function renderContent(content) {
     // H2
     if (line.startsWith("## ")) {
       elements.push(
-        <h2 key={i} className="font-playfair italic font-normal text-2xl md:text-3xl text-[#16323C] mt-12 mb-4">
+        <h2 key={i} className="font-display font-normal text-[1.75rem] md:text-[2.1rem] leading-[1.2] text-[var(--color-ink)] !mt-14 !mb-2">
           {line.slice(3)}
         </h2>
       );
@@ -40,12 +46,12 @@ function renderContent(content) {
       }
       const [quote, attribution] = quoteLines.join("\n").split("\n— ");
       elements.push(
-        <blockquote key={i} className="my-10 pl-6 border-l-2 border-[#C07A5A]">
-          <p className="font-playfair text-xl md:text-2xl italic text-[#16323C] leading-relaxed">
+        <blockquote key={i} className="!my-12 rounded-[24px] bg-[var(--color-sand)] px-7 py-8 sm:px-10 sm:py-10">
+          <p className="font-display text-[1.5rem] md:text-[1.85rem] text-[var(--color-ink)] leading-[1.4]">
             {quote.replace(/^"/, "“").replace(/"$/, "”")}
           </p>
           {attribution && (
-            <footer className="mt-4 text-[11px] uppercase tracking-[0.14em] text-[#C07A5A] font-semibold font-bricolage">
+            <footer className="mt-5 text-[13px] text-[var(--color-papaya)] font-medium font-sans">
               — {attribution}
             </footer>
           )}
@@ -59,8 +65,8 @@ function renderContent(content) {
     if (imgMatch) {
       const [, caption, url] = imgMatch;
       elements.push(
-        <figure key={i} className="my-10">
-          <div className="relative w-full aspect-[4/3] rounded-lg overflow-hidden bg-neutral-100">
+        <figure key={i} className="!my-12 -mx-[4vw] sm:mx-0">
+          <div className="relative w-full aspect-[4/3] sm:rounded-[24px] overflow-hidden bg-[var(--color-sand)]">
             <Image
               src={url || DEFAULT_PLACEHOLDER}
               alt={caption}
@@ -70,7 +76,7 @@ function renderContent(content) {
             />
           </div>
           {caption && (
-            <figcaption className="mt-3 text-center text-[12px] text-neutral-400 font-bricolage">
+            <figcaption className="mt-3 text-center text-[13px] text-[var(--color-muted)] font-sans">
               {caption}
             </figcaption>
           )}
@@ -82,7 +88,7 @@ function renderContent(content) {
 
     // Paragraph
     elements.push(
-      <p key={i} className="text-[15px] md:text-base text-[#16323C]/80 leading-[1.8] font-bricolage">
+      <p key={i} className="text-[16px] md:text-[17px] text-[var(--color-ink-soft)] leading-[1.85] font-sans">
         {line}
       </p>
     );
@@ -95,12 +101,16 @@ function renderContent(content) {
 export async function generateMetadata({ params }) {
   const resolvedParams = await params;
   const post = await getPostById(resolvedParams.id);
-  if (!post) return { title: "Post Not Found" };
-  return {
+  if (!post) return { title: "Post not found", robots: { index: false, follow: true } };
+  const published = post.date ? new Date(post.date) : null;
+  return pageMetadata({
+    path: `/blog/${post.id}`,
     title: post.title,
-    description: post.excerpt,
-    openGraph: { title: post.title, description: post.excerpt, images: post.imageUrl ? [{ url: post.imageUrl }] : [] },
-  };
+    description: toDescription(post.excerpt || post.content) || post.title,
+    image: post.imageUrl,
+    type: "article",
+    publishedTime: published && !isNaN(published.getTime()) ? published.toISOString() : undefined,
+  });
 }
 
 export default async function BlogPostPage({ params }) {
@@ -117,57 +127,84 @@ export default async function BlogPostPage({ params }) {
     ? allPosts[(currentIndex + 1) % allPosts.length]
     : null;
 
+  const heroImg = post.imageUrl?.startsWith("http") ? post.imageUrl : DEFAULT_PLACEHOLDER;
+
   return (
     <article className="bg-white">
-      {/* Hero image — full width, tall */}
-      <div className="relative w-full" style={{ height: "calc(100vh - var(--navbar-h))" }}>
-        <Image
-          src={post.imageUrl?.startsWith("http") ? post.imageUrl : DEFAULT_PLACEHOLDER}
-          alt={post.title}
-          fill
-          className="object-cover"
-          priority
-          unoptimized={isPreOptimizedMedia(post.imageUrl?.startsWith("http") ? post.imageUrl : DEFAULT_PLACEHOLDER)}
+      <JsonLd
+        data={[
+          articleJsonLd(post),
+          breadcrumbJsonLd([
+            { name: "Home", path: "/" },
+            { name: "Journal", path: "/blog" },
+            { name: post.title, path: `/blog/${post.id}` },
+          ]),
+        ]}
+      />
+      <ReadingProgress />
+
+      {/* Title block */}
+      <header className="pp-container pt-36 sm:pt-40 lg:pt-44 pb-10 sm:pb-14 flex flex-col items-center text-center">
+        {post.category && (
+          <Reveal y={8}>
+            <span className="inline-block rounded-full border border-[var(--color-line)] px-4 py-1.5 font-sans text-[13px] text-[var(--color-ink-soft)]">
+              {post.category}
+            </span>
+          </Reveal>
+        )}
+        <MaskedHeading
+          as="h1"
+          text={post.title}
+          animateOnMount
+          delay={0.15}
+          className="mt-6 pp-h2 md:!text-[clamp(2.6rem,4.6vw,4.2rem)] text-[var(--color-ink)] max-w-4xl"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent" />
+        <Reveal y={10} delay={0.4}>
+          <p className="mt-6 text-[14px] text-[var(--color-muted)] font-sans">
+            By {post.author} &nbsp;·&nbsp; {post.date} &nbsp;·&nbsp; {estimateReadTime(post.content)}
+          </p>
+        </Reveal>
+      </header>
+
+      {/* Hero image */}
+      <div className="px-3 sm:px-5 lg:px-7">
+        <Reveal y={30} duration={1.1} delay={0.3}>
+          <div className="relative w-full aspect-[4/3] sm:aspect-[16/8] lg:aspect-[16/7] overflow-hidden rounded-[24px] sm:rounded-[32px] bg-[var(--color-sand)]">
+            <Image
+              src={heroImg}
+              alt={post.title}
+              fill
+              sizes="100vw"
+              className="object-cover pp-kenburns"
+              priority
+              unoptimized={isPreOptimizedMedia(heroImg)}
+            />
+          </div>
+        </Reveal>
       </div>
 
-      {/* Content */}
-      <div className="max-w-2xl mx-auto px-6 py-12 sm:py-16 md:py-20">
-        {/* Eyebrow */}
-        {post.category && (
-          <p className="font-bricolage text-[11px] uppercase tracking-[0.18em] text-[#C07A5A] font-semibold text-center mb-4">
-            {post.category}
-          </p>
-        )}
-
-        {/* Title */}
-        <h1 className="font-playfair italic font-normal text-4xl md:text-5xl text-[#16323C] leading-[1.1] text-center mb-6">
-          {post.title}
-        </h1>
-
-        {/* Meta */}
-        <p className="text-center text-[13px] text-[#16323C]/60 font-bricolage mb-8 md:mb-10">
-          By {post.author} &nbsp;·&nbsp; {post.date} &nbsp;·&nbsp; {estimateReadTime(post.content)}
-        </p>
-
-        <hr className="border-neutral-100 mb-8 md:mb-10" />
-
-        {/* Body */}
-        <div className="space-y-6">
-          {renderContent(post.content)}
-        </div>
+      {/* Body */}
+      <div className="mx-auto w-[90%] max-w-[680px] py-14 sm:py-20">
+        <div className="space-y-6">{renderContent(post.content)}</div>
 
         {/* Next story */}
         {nextPost && (
-          <div className="mt-20 pt-8 border-t border-neutral-100 flex justify-end">
-            <Link
-              href={`/blog/${nextPost.id}`}
-              className="font-bricolage text-[13px] text-neutral-400 hover:text-neutral-800 transition-colors"
-            >
-              Next Story: <span className="text-neutral-800 font-medium">{nextPost.title}</span>
-            </Link>
-          </div>
+          <Link
+            href={`/blog/${nextPost.id}`}
+            className="group mt-20 flex items-center justify-between gap-6 rounded-[24px] bg-[var(--color-sand)] p-6 sm:p-8 transition-colors duration-500 hover:bg-[var(--color-ink)]"
+          >
+            <span className="min-w-0">
+              <span className="block font-sans text-[13px] text-[var(--color-muted)] transition-colors duration-500 group-hover:text-white/60">
+                Next Story
+              </span>
+              <span className="mt-2 block font-display text-[22px] sm:text-[26px] leading-tight text-[var(--color-ink)] transition-colors duration-500 group-hover:text-white">
+                {nextPost.title}
+              </span>
+            </span>
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white text-[var(--color-ink)] transition-transform duration-500 group-hover:translate-x-1">
+              <ArrowRight className="w-5 h-5" />
+            </span>
+          </Link>
         )}
       </div>
     </article>

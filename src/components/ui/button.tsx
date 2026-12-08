@@ -5,35 +5,35 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/utils/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[8px] text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#16323C]/30 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:scale-[1.02] active:scale-[0.97] [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[8px] text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ink)]/30 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:scale-[1.02] active:scale-[0.97] [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
         default:
-          "bg-[#16323C] text-white hover:bg-[#1a3d49] active:scale-[0.98] shadow-sm transition-all duration-200",
+          "bg-[var(--color-ink)] text-white hover:bg-[var(--color-ink-soft)] active:scale-[0.98] shadow-sm transition-all duration-200",
         destructive:
           "bg-destructive text-destructive-foreground border border-destructive/30 hover:bg-destructive/90",
         outline:
-          "border border-[#16323C]/30 bg-transparent hover:bg-[#16323C]/5 text-[#16323C]",
+          "border border-[var(--color-ink)]/30 bg-transparent hover:bg-[var(--color-ink)]/5 text-[var(--color-ink)]",
         secondary:
           "bg-neutral-100 text-neutral-800 border border-neutral-200/60 hover:bg-neutral-200/60",
         ghost: "hover:bg-neutral-100 hover:text-neutral-900",
-        link: "text-[#16323C] underline-offset-4 hover:underline",
+        link: "text-[var(--color-ink)] underline-offset-4 hover:underline",
         // custom project variants
         outlineWhite:
           "bg-transparent border border-white/70 text-white hover:bg-white/15 backdrop-blur-sm",
         white:
-          "bg-white text-[#16323C] border border-neutral-200 hover:bg-neutral-50 shadow-sm",
+          "bg-white text-[var(--color-ink)] border border-neutral-200 hover:bg-neutral-50 shadow-sm",
         outlineBlack:
           "bg-transparent border border-black/80 text-black hover:bg-black/5",
         black: "bg-black text-white hover:bg-neutral-900",
         ghostBorder:
           "border border-black/10 bg-transparent text-black hover:bg-black/5",
         amenity:
-          "bg-white text-[#16323C] border border-neutral-100 shadow-sm rounded-[14px] font-semibold",
+          "bg-white text-[var(--color-ink)] border border-neutral-100 shadow-sm rounded-[14px] font-semibold",
         // Warm terracotta accent
         accent:
-          "bg-[#C07A5A] text-white hover:bg-[#A04415] active:scale-[0.98] shadow-sm",
+          "bg-[var(--color-papaya)] text-white hover:bg-[var(--color-papaya-deep)] active:scale-[0.98] shadow-sm",
       },
       size: {
         default: "h-11 px-8 text-sm tracking-wide",

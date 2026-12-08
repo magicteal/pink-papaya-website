@@ -40,11 +40,11 @@ export default function RecommendedStaysCarousel({ stays }: RecommendedStaysCaro
         className="w-full"
       >
         {/* Cards Row (3 Cards Visible on Desktop: basis-1/3) */}
-        <CarouselContent className="-ml-4 md:-ml-6">
+        <CarouselContent className="-ml-5 lg:-ml-6">
           {stays.map((s) => (
             <CarouselItem
               key={s.id}
-              className="pl-4 md:pl-6 basis-full md:basis-1/2 lg:basis-1/3"
+              className="pl-5 lg:pl-6 basis-[88%] sm:basis-[70%] md:basis-1/2 lg:basis-1/3"
             >
               <div className="h-full">
                 <StayCard
@@ -58,6 +58,9 @@ export default function RecommendedStaysCarousel({ stays }: RecommendedStaysCaro
                   pricePerNight={s.pricePerNight}
                   location={s.location}
                   amenities={s.amenities}
+                  variant="classic"
+                  photoSwipe={false}
+                  className="h-full"
                 />
               </div>
             </CarouselItem>
@@ -65,9 +68,9 @@ export default function RecommendedStaysCarousel({ stays }: RecommendedStaysCaro
         </CarouselContent>
 
         {/* Carousel Control Buttons UNDER THE CARDS */}
-        <div className="flex items-center justify-center gap-3 mt-8">
-          <CarouselPrevious className="static translate-x-0 translate-y-0 h-11 w-11 rounded-full border border-neutral-200 bg-white hover:bg-neutral-100 hover:text-neutral-900 text-neutral-700 transition-all shadow-xs cursor-pointer active:scale-95" />
-          <CarouselNext className="static translate-x-0 translate-y-0 h-11 w-11 rounded-full border border-neutral-200 bg-white hover:bg-neutral-100 hover:text-neutral-900 text-neutral-700 transition-all shadow-xs cursor-pointer active:scale-95" />
+        <div className="flex items-center justify-center gap-3 mt-10">
+          <CarouselPrevious className="static translate-x-0 translate-y-0 h-12 w-12 rounded-full border border-[var(--color-line)] bg-white text-[var(--color-ink)] hover:bg-[var(--color-ink)] hover:text-white hover:border-[var(--color-ink)] transition-colors duration-300 cursor-pointer active:scale-95" />
+          <CarouselNext className="static translate-x-0 translate-y-0 h-12 w-12 rounded-full border border-[var(--color-line)] bg-white text-[var(--color-ink)] hover:bg-[var(--color-ink)] hover:text-white hover:border-[var(--color-ink)] transition-colors duration-300 cursor-pointer active:scale-95" />
         </div>
       </Carousel>
     </div>

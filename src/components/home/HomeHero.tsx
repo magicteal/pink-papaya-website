@@ -1,8 +1,10 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Image from "next/image";
+import { AnimatePresence, motion, useScroll, useTransform } from "motion/react";
 import HeroSearchBar from "@/components/home/HeroSearchBar";
+import { MaskedHeading } from "@/components/ui/SectionHeading";
 import { isPreOptimizedMedia } from "@/lib/media-url";
 
 type Props = {
@@ -12,90 +14,178 @@ type Props = {
     ctaLabel?: string;
     backgroundUrl?: string;
   };
+  /** Extra images; when given, the hero cross-fades through them on an interval. */
+  slides?: string[];
   showSearchBar?: boolean;
   className?: string;
 };
 
 const DEFAULT_HERO_BG = "/media/hero/hero-beach.jpg";
+const EASE = [0.22, 1, 0.36, 1] as const;
 
-export default function HomeHero({
-  content,
-  showSearchBar = true,
-  className,
-}: Props) {
-  const initialBg = (content?.backgroundUrl && content.backgroundUrl.trim() !== "" && !content.backgroundUrl.includes("8640d142-0953-47f0-848b-a37f413adce1"))
-    ? content.backgroundUrl
-    : DEFAULT_HERO_BG;
-  const [imgSrc, setImgSrc] = useState(initialBg);
+/** Accent the last word in italic papaya unless the CMS title already marks one with *…*. */
+function withAccent(title: string) {
+  if (title.includes("*")) return title;
+  const words = title.trim().split(/\s+/);
+  if (words.length < 2) return title;
+  const last = words.pop();
+  return `${words.join(" ")} *${last}*`;
+}
+
+const SLIDE_MS = 6500;
+
+export default function HomeHero({ content, slides, showSearchBar = true, className }: Props) {
+  const isValidBg =
+    content?.backgroundUrl &&
+    content.backgroundUrl.trim() !== "" &&
+    !content.backgroundUrl.includes("8640d142-0953-47f0-848b-a37f413adce1");
+  const [imgSrc, setImgSrc] = useState(isValidBg ? content!.backgroundUrl! : DEFAULT_HERO_BG);
 
   useEffect(() => {
-    if (content?.backgroundUrl && content.backgroundUrl.trim() !== "" && !content.backgroundUrl.includes("8640d142-0953-47f0-848b-a37f413adce1")) {
-      setImgSrc(content.backgroundUrl);
-    } else {
-      setImgSrc(DEFAULT_HERO_BG);
-    }
-  }, [content?.backgroundUrl]);
+    setImgSrc(isValidBg ? content!.backgroundUrl! : DEFAULT_HERO_BG);
+  }, [content?.backgroundUrl, isValidBg]);
+
+  const allSlides = [imgSrc, ...(slides ?? []).filter((s) => s && s !== imgSrc)].slice(0, 6);
+  const [active, setActive] = useState(0);
+  const [failed, setFailed] = useState<Record<string, true>>({});
+  const usable = allSlides.filter((s) => !failed[s]);
+  const count = usable.length;
+
+  useEffect(() => {
+    if (count < 2) return;
+    const t = setInterval(() => setActive((i) => (i + 1) % count), SLIDE_MS);
+    return () => clearInterval(t);
+  }, [count, active]);
+
+  const current = usable[active % Math.max(count, 1)] ?? DEFAULT_HERO_BG;
 
   const title = content?.title || "Stay where every moment feels like a mood";
   const description =
     content?.description || "Curated vacation homes made for unforgettable getaways.";
 
-  // The side gutter is a fixed px value rather than a %, so the inset is identical
-  // on every landscape width (1280 → 2560) instead of growing with the viewport.
-  // Navbar uses the same px-4/sm:px-5/lg:px-7 scale so both share one edge.
-  //
-  // From lg up the whole block is exactly one viewport tall and the hero card takes
-  // the leftover space (lg:flex-1), so navbar + hero + search bar always land on the
-  // first screen whatever the height. lg:min-h-[420px] keeps the copy from being
-  // squeezed on very short landscape screens — below that the page scrolls a little
-  // rather than clipping the headline.
+  // Gentle parallax: the photo drifts slower than the page and the copy fades out.
+  const frameRef = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({ target: frameRef, offset: ["start start", "end start"] });
+  const imgY = useTransform(scrollYProgress, [0, 1], ["0%", "18%"]);
+  const copyY = useTransform(scrollYProgress, [0, 1], ["0%", "-30%"]);
+  const copyOpacity = useTransform(scrollYProgress, [0, 0.7], [1, 0]);
+
   return (
     <section
-      className={`pt-20 sm:pt-22 md:pt-[92px] lg:pt-[92px] px-4 sm:px-5 lg:px-7 bg-white lg:h-[100dvh] lg:flex lg:flex-col ${className || ""}`}
+      className={`relative bg-white p-2 sm:p-3 lg:p-4 h-[100svh] min-h-[540px] sm:min-h-[640px] lg:h-[100dvh] lg:min-h-[600px] max-h-[1200px] ${className || ""}`}
     >
-      {/* Hero Rounded Container */}
-      <div className="relative w-full mx-auto rounded-[24px] sm:rounded-[32px] md:rounded-[36px] overflow-hidden min-h-[440px] sm:min-h-[500px] md:min-h-[560px] lg:min-h-[420px] lg:flex-1 flex flex-col justify-center items-center text-center px-6 sm:px-12 py-16 shadow-lg bg-neutral-900">
-        {/* Background Image */}
-        <Image
-          src={imgSrc}
-          alt="Luxury Villa Background"
-          fill
-          priority
-          sizes="100vw"
-          quality={90}
-          unoptimized={isPreOptimizedMedia(imgSrc)}
-          onError={() => setImgSrc(DEFAULT_HERO_BG)}
-          className="pointer-events-none absolute inset-0 object-cover object-center z-0"
-        />
+      {/* Full-screen frame: photo fills the viewport, the nav floats over it, the search sits inside. */}
+      <div ref={frameRef} className="relative h-full w-full rounded-[22px] sm:rounded-[32px] bg-[var(--color-ink-deep)]">
+        {/* Photo layer (clipped separately so the search menus can overflow the frame) */}
+        <motion.div
+          initial={{ clipPath: "inset(3% 3% 3% 3% round 36px)" }}
+          animate={{ clipPath: "inset(0% 0% 0% 0% round 0px)" }}
+          transition={{ duration: 1.4, ease: EASE }}
+          className="absolute inset-0 overflow-hidden rounded-[inherit]"
+        >
+          <motion.div style={{ y: imgY }} className="absolute inset-[-2%_0_-12%_0] z-0">
+            <AnimatePresence initial={false}>
+              <motion.div
+                key={current}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 1.6, ease: "easeInOut" }}
+                className="absolute inset-0"
+              >
+                <motion.div
+                  initial={{ scale: 1.12 }}
+                  animate={{ scale: 1.02 }}
+                  transition={{ duration: SLIDE_MS / 1000 + 1.6, ease: "linear" }}
+                  className="absolute inset-0"
+                >
+                  <Image
+                    src={current}
+                    alt="Pink Papaya Stays — a handpicked home in Goa"
+                    fill
+                    priority={active === 0}
+                    sizes="100vw"
+                    quality={90}
+                    unoptimized={isPreOptimizedMedia(current)}
+                    onError={() =>
+                      current === imgSrc && imgSrc !== DEFAULT_HERO_BG
+                        ? setImgSrc(DEFAULT_HERO_BG)
+                        : setFailed((f) => ({ ...f, [current]: true }))
+                    }
+                    className="pointer-events-none object-cover object-center"
+                  />
+                </motion.div>
+              </motion.div>
+            </AnimatePresence>
+          </motion.div>
 
-        {/* Gradient Overlay for Text Readability */}
-        <div
-          aria-hidden
-          className="absolute inset-0 z-10"
-          style={{
-            background:
-              "linear-gradient(to bottom, rgba(15,15,15,0.40) 0%, rgba(15,15,15,0.25) 50%, rgba(15,15,15,0.55) 100%)",
-          }}
-        />
+          {/* Layered gradients: soft top for the nav, a centre wash behind the copy, deeper bottom */}
+          <div
+            aria-hidden
+            className="absolute inset-0 z-10"
+            style={{
+              background:
+                "radial-gradient(80% 55% at 50% 50%, rgba(14,35,43,0.45) 0%, rgba(14,35,43,0.2) 70%, rgba(14,35,43,0.3) 100%), linear-gradient(180deg, rgba(14,35,43,0.4) 0%, rgba(14,35,43,0.1) 30%, rgba(14,35,43,0.15) 65%, rgba(14,35,43,0.6) 100%)",
+            }}
+          />
+        </motion.div>
 
-        {/* Content */}
-        <div className="relative z-20 max-w-2xl lg:max-w-3xl xl:max-w-4xl flex flex-col items-center">
-          <h1 className="font-playfair italic font-normal text-white text-3xl sm:text-4xl md:text-5xl lg:text-5xl xl:text-6xl 2xl:text-[68px] leading-[1.16] tracking-tight drop-shadow-md">
-            {title}
-          </h1>
+        {/* Copy + search, centred a little above the middle; top padding clears the floating nav */}
+        <div className="relative z-20 h-full flex flex-col items-center justify-between lg:justify-center text-center px-3 sm:px-10 pt-[clamp(118px,21svh,190px)] sm:pt-[clamp(150px,21svh,220px)] lg:pt-[100px] pb-[clamp(70px,12svh,120px)] sm:pb-28 lg:pb-20">
+          <motion.div style={{ y: copyY, opacity: copyOpacity }} className="max-w-4xl flex flex-col items-center px-2">
+            <MaskedHeading
+              as="h1"
+              text={withAccent(title)}
+              animateOnMount
+              delay={0.65}
+              onDark
+              className="pp-display !text-[clamp(2rem,8.6vw,2.6rem)] [@media(max-height:620px)]:!text-[1.8rem] sm:!text-[clamp(2.4rem,4.8vw,4.5rem)] !leading-[1.06] !text-white drop-shadow-[0_2px_24px_rgba(0,0,0,0.25)]"
+            />
+            <motion.p
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.9, delay: 1.15, ease: EASE }}
+              className="font-sans text-white/90 text-[15px] sm:text-lg md:text-xl font-light mt-3 sm:mt-6 max-w-[30ch] sm:max-w-xl leading-snug sm:leading-relaxed"
+            >
+              {description}
+            </motion.p>
+          </motion.div>
 
-          <p className="font-bricolage font-light text-white/95 text-xs sm:text-sm md:text-base lg:text-lg mt-3 sm:mt-4 max-w-lg lg:max-w-xl leading-relaxed drop-shadow-sm">
-            {description}
-          </p>
+          {showSearchBar && (
+            <div className="w-full mt-6 lg:mt-12">
+              <HeroSearchBar />
+            </div>
+          )}
         </div>
-      </div>
 
-      {/* Floating Notched Booking Search Bar */}
-      {showSearchBar ? (
-        <HeroSearchBar />
-      ) : (
-        <div className="mb-8 sm:mb-12" />
-      )}
+        {/* Slide dots */}
+        {count > 1 && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 1.6, duration: 0.8 }}
+            className="absolute z-20 bottom-3 sm:bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-1"
+          >
+            {usable.map((src, i) => {
+              const on = i === active % count;
+              return (
+                <button
+                  key={src}
+                  type="button"
+                  aria-label={`Show image ${i + 1} of ${count}`}
+                  aria-current={on}
+                  onClick={() => setActive(i)}
+                  className="flex h-6 w-5 items-center justify-center cursor-pointer"
+                >
+                  <span
+                    className={`block rounded-full bg-white transition-all duration-500 ${on ? "h-2 w-2 opacity-100" : "h-1.5 w-1.5 opacity-50 hover:opacity-80"}`}
+                  />
+                </button>
+              );
+            })}
+          </motion.div>
+        )}
+      </div>
     </section>
   );
 }

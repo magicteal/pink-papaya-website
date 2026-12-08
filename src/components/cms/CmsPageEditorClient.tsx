@@ -6,11 +6,12 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { CmsToast, useCmsToast } from "@/components/cms/CmsToast";
+import { CmsImageField, CmsGalleryField } from "@/components/cms/CmsImageFields";
 
 type FieldConfig = {
   key: string;
   label: string;
-  type: "text" | "textarea" | "image" | "url" | "label";
+  type: "text" | "textarea" | "image" | "gallery" | "url" | "label";
   help?: string;
   placeholder?: string;
   required?: boolean;
@@ -292,41 +293,20 @@ export default function CmsPageEditorClient({ slug, permissions }: { slug: strin
                             rows={4}
                           />
                         ) : f.type === "image" ? (
-                          <div className="flex gap-2 items-center">
-                            <Input
-                              value={value}
-                              onChange={(e) => setField(activeSection.key, f.key, e.target.value)}
-                              placeholder={f.placeholder ?? "Paste URL or upload image"}
-                              className="flex-1"
-                            />
-                            <div className="relative">
-                              <input
-                                type="file"
-                                accept="image/*"
-                                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                                disabled={!canWriteContent}
-                                onChange={async (e) => {
-                                  const file = e.target.files?.[0];
-                                  if (!file) return;
-                                  try {
-                                    show({ type: "success", message: "Uploading..." });
-                                    const form = new FormData();
-                                    form.append("file", file);
-                                    const res = await fetch("/api/cms/media/upload", { method: "POST", body: form });
-                                    const json = await res.json();
-                                    if (!res.ok) throw new Error(json?.error ?? "Upload failed");
-                                    setField(activeSection.key, f.key, json.media.url);
-                                    show({ type: "success", message: "Image uploaded" });
-                                  } catch (err: any) {
-                                    show({ type: "error", message: err.message });
-                                  } finally {
-                                    e.target.value = "";
-                                  }
-                                }}
-                              />
-                              <Button type="button" variant="outline" disabled={!canWriteContent}>Upload</Button>
-                            </div>
-                          </div>
+                          <CmsImageField
+                            value={value}
+                            onChange={(v) => setField(activeSection.key, f.key, v)}
+                            disabled={!canWriteContent}
+                            placeholder={f.placeholder}
+                            notify={show}
+                          />
+                        ) : f.type === "gallery" ? (
+                          <CmsGalleryField
+                            value={value}
+                            onChange={(v) => setField(activeSection.key, f.key, v)}
+                            disabled={!canWriteContent}
+                            notify={show}
+                          />
                         ) : (
                           <Input
                             value={value}
@@ -402,13 +382,17 @@ export default function CmsPageEditorClient({ slug, permissions }: { slug: strin
 
             <div>
               <label className="block text-xs font-bold uppercase tracking-widest text-neutral-500 mb-1.5 font-bricolage">
-                OG image URL
+                Share image (OG image)
               </label>
-              <Input
+              <CmsImageField
                 value={seoDraft.ogImageUrl}
-                onChange={(e) => setSeoDraft((p) => ({ ...p, ogImageUrl: e.target.value }))}
-                placeholder="https://..."
+                onChange={(v) => setSeoDraft((p) => ({ ...p, ogImageUrl: v }))}
+                disabled={!canWriteSeo}
+                notify={show}
               />
+              <div className="mt-1 text-xs text-neutral-400 font-bricolage">
+                Shown when the page is shared on WhatsApp, social media, etc.
+              </div>
             </div>
           </div>
 

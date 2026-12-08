@@ -2,66 +2,48 @@
 
 import React from "react";
 import Reveal from "@/components/ui/Reveal";
+import SectionHeading from "@/components/ui/SectionHeading";
 import TestimonialsCarousel, {
   type TestimonialsCarouselHandle,
 } from "@/components/TestimonialsCarousel";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 
-export default function TestimonialsSection({
-  content,
-}: {
-  content?: any;
-}) {
+const arrowBtn =
+  "w-12 h-12 rounded-full border border-[var(--color-line)] bg-white text-[var(--color-ink)] flex items-center justify-center transition-all duration-300 hover:bg-[var(--color-ink)] hover:border-[var(--color-ink)] hover:text-white active:scale-95 cursor-pointer";
+
+export default function TestimonialsSection({ content }: { content?: any }) {
   const carouselRef = React.useRef<TestimonialsCarouselHandle>(null);
 
-  const heading = content?.heading || "From Our Guests";
-  const description =
-    content?.description ||
-    "Notes from those who've stayed and returned for more";
+  const heading = content?.heading
+    ? content.heading.includes("*")
+      ? content.heading
+      : content.heading.replace(/(\S+)$/, "*$1*")
+    : "From our *guests*";
+  const description = content?.description || "Notes from those who've stayed and returned for more";
 
   return (
-    <section className="pt-8 sm:pt-11 md:pt-12 pb-4 bg-white overflow-hidden">
-      {/* Centered Editorial Header */}
-      <Reveal>
-        <div className="text-center max-w-xl mx-auto mb-6 md:mb-7 px-4">
-          <h2 className="font-playfair italic font-normal text-2xl sm:text-3xl md:text-[34px] text-[#16323C] tracking-tight">
-            {heading}
-          </h2>
-          <p className="mt-2.5 text-xs sm:text-sm text-[#16323C]/75 font-bricolage leading-relaxed">
-            {description}
-          </p>
-        </div>
-      </Reveal>
+    <section className="bg-white pp-section overflow-hidden">
+      <div className="pp-container">
+        <SectionHeading
+          title={heading}
+          description={description}
+          className="mb-10 sm:mb-14"
+          action={
+            <div className="flex items-center gap-3">
+              <button type="button" onClick={() => carouselRef.current?.prev()} aria-label="Previous testimonial" className={arrowBtn}>
+                <ArrowLeft className="w-4 h-4" />
+              </button>
+              <button type="button" onClick={() => carouselRef.current?.next()} aria-label="Next testimonial" className={arrowBtn}>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            </div>
+          }
+        />
+      </div>
 
-      {/* Marquee Carousel with Infinite GSAP Animation */}
-      <Reveal>
-        <div className="w-full">
-          <TestimonialsCarousel ref={carouselRef} className="w-full" />
-        </div>
-      </Reveal>
-
-      {/* Bottom Right Navigation Arrows */}
-      <Reveal>
-        <div className="w-[90%] mx-auto max-w-[1400px] flex justify-end items-center gap-2.5 pt-4 md:pt-6 pr-12 sm:pr-16">
-          <button
-            type="button"
-            onClick={() => carouselRef.current?.prev()}
-            aria-label="Previous testimonial"
-            className="w-9 h-9 sm:w-10 sm:h-10 rounded-full border border-neutral-300/80 bg-white/90 hover:bg-neutral-900 hover:text-white hover:border-neutral-900 transition-all duration-200 flex items-center justify-center text-neutral-700 shadow-sm cursor-pointer"
-          >
-            <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => carouselRef.current?.next()}
-            aria-label="Next testimonial"
-            className="w-9 h-9 sm:w-10 sm:h-10 rounded-full border border-neutral-300/80 bg-white/90 hover:bg-neutral-900 hover:text-white hover:border-neutral-900 transition-all duration-200 flex items-center justify-center text-neutral-700 shadow-sm cursor-pointer"
-          >
-            <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-          </button>
-        </div>
+      <Reveal y={24}>
+        <TestimonialsCarousel ref={carouselRef} className="w-full" />
       </Reveal>
     </section>
   );
 }
-

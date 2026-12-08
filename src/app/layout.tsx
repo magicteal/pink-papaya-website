@@ -1,20 +1,29 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono, Playfair_Display, Bricolage_Grotesque } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { SITE_URL, SITE_NAME, SITE_DESCRIPTION, DEFAULT_OG_IMAGE } from "@/lib/seo";
+import { Playfair_Display, Bricolage_Grotesque } from "next/font/google";
 import "./globals.css";
 import LazyMediaObserver from "@/components/LazyMediaObserver";
 
-const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
-const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 const playfair = Playfair_Display({ variable: "--font-playfair", subsets: ["latin"], display: "swap", style: ["normal", "italic"] });
 const bricolage = Bricolage_Grotesque({ variable: "--font-bricolage", subsets: ["latin"], display: "swap" });
 
+export const viewport: Viewport = {
+  themeColor: "#16323C",
+  width: "device-width",
+  initialScale: 1,
+};
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  applicationName: SITE_NAME,
   title: {
-    template: "%s | Pink Papaya Stays",
-    default: "Pink Papaya Stays | A cozy place to relax and unwind",
+    template: `%s | ${SITE_NAME}`,
+    default: `${SITE_NAME} | Boutique villas & holiday homes in Goa`,
   },
-  description: "Experience the ultimate relaxation and comfort with Pink Papaya Stays. Book your dream staycation or explore our premium interior designs.",
-  manifest: "/manifest.json",
+  description: SITE_DESCRIPTION,
+  manifest: "/manifest.webmanifest",
+  formatDetection: { telephone: false, email: false, address: false },
+  category: "travel",
   robots: {
     index: true,
     follow: true,
@@ -27,16 +36,19 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: "Pink Papaya Stays",
-    description: "Experience the ultimate relaxation and comfort with Pink Papaya Stays.",
-    url: "https://pinkpapayastays.com",
-    siteName: "Pink Papaya Stays",
-    locale: "en_US",
+    title: SITE_NAME,
+    description: SITE_DESCRIPTION,
+    url: SITE_URL,
+    siteName: SITE_NAME,
+    locale: "en_IN",
     type: "website",
+    images: [{ url: DEFAULT_OG_IMAGE, alt: SITE_NAME }],
   },
   twitter: {
-    title: "Pink Papaya Stays",
+    title: SITE_NAME,
+    description: SITE_DESCRIPTION,
     card: "summary_large_image",
+    images: [DEFAULT_OG_IMAGE],
   },
 };
 
@@ -46,8 +58,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
-      <body suppressHydrationWarning className={`${geistSans.variable} ${geistMono.variable} ${playfair.variable} ${bricolage.variable} antialiased`}>
+    <html lang="en-IN">
+      <body suppressHydrationWarning className={`${playfair.variable} ${bricolage.variable} antialiased`}>
         <LazyMediaObserver />
         {children}
       </body>

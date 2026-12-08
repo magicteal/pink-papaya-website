@@ -2,7 +2,8 @@
 
 import { useState, useRef, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Search, ChevronDown, MapPin, Home as HomeIcon, Users } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import { Search, ChevronDown, MapPin, Home as HomeIcon, Users, Check } from "lucide-react";
 import { cn } from "@/utils/utils";
 
 const LOCATIONS = [
@@ -27,12 +28,125 @@ const PROPERTY_TYPES = [
   { label: "Apartments", value: "apartments" },
 ];
 
-const GUEST_OPTIONS = [
-  "Add guests",
-  "1-2 Guests",
-  "3-5 Guests",
-  "6+ Guests",
-];
+const GUEST_OPTIONS = ["Add guests", "1-2 Guests", "3-5 Guests", "6+ Guests"];
+
+type DropdownKey = "location" | "type" | "guests";
+const EASE = [0.22, 1, 0.36, 1] as const;
+
+function Field({
+  id,
+  label,
+  value,
+  placeholder,
+  icon: Icon,
+  open,
+  openUpward,
+  onToggle,
+  options,
+  selected,
+  onSelect,
+  align = "left",
+  className,
+}: {
+  id: DropdownKey;
+  label: string;
+  value: string;
+  placeholder?: boolean;
+  icon: typeof MapPin;
+  open: boolean;
+  openUpward: boolean;
+  onToggle: () => void;
+  options: string[];
+  selected: string;
+  onSelect: (v: string) => void;
+  align?: "left" | "right";
+  className?: string;
+}) {
+  return (
+    <div className={cn("relative flex-1 min-w-0", className)}>
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={`search-${id}`}
+        className={cn(
+          "w-full flex items-center gap-2.5 lg:gap-3 text-left rounded-2xl lg:rounded-full px-2.5 sm:px-4 lg:px-5 py-2 sm:py-3 lg:py-2.5 transition-colors duration-300 cursor-pointer",
+          open ? "bg-[var(--color-sand)]" : "hover:bg-[var(--color-sand)]/70"
+        )}
+      >
+        <span
+          className={cn(
+            "flex h-8 w-8 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-full transition-colors duration-300",
+            open ? "bg-[var(--color-papaya)] text-white" : "bg-[var(--color-blush)]/70 text-[var(--color-papaya)]"
+          )}
+        >
+          <Icon className="w-4 h-4" strokeWidth={1.75} />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-sans text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.16em] sm:tracking-[0.18em] text-[var(--color-muted)]">
+            {label}
+          </span>
+          <span
+            className={cn(
+              "mt-0.5 flex items-center justify-between gap-1.5 font-sans text-[14px] sm:text-[15px] font-medium",
+              placeholder ? "text-[var(--color-ink-soft)]/80" : "text-[var(--color-ink)]"
+            )}
+          >
+            <span className="truncate">{value}</span>
+            <ChevronDown
+              className={cn(
+                "w-4 h-4 shrink-0 text-[var(--color-muted)] transition-transform duration-300",
+                open && "rotate-180"
+              )}
+            />
+          </span>
+        </span>
+      </button>
+
+      <AnimatePresence>
+        {open && (
+          <motion.ul
+            id={`search-${id}`}
+            role="listbox"
+            initial={{ opacity: 0, y: openUpward ? 8 : -8, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: openUpward ? 6 : -6, scale: 0.98 }}
+            transition={{ duration: 0.25, ease: EASE }}
+            className={cn(
+              "absolute z-50 w-full lg:w-60 max-h-72 overflow-y-auto rounded-2xl bg-white p-1.5 border border-[var(--color-line)] shadow-[0_24px_60px_-16px_rgba(22,50,60,0.35)] font-sans",
+              align === "right" ? "right-0" : "left-0",
+              openUpward ? "bottom-full mb-3 origin-bottom" : "top-full mt-3 origin-top"
+            )}
+          >
+            {options.map((opt) => {
+              const isSelected = selected === opt;
+              return (
+                <li key={opt}>
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={isSelected}
+                    onClick={() => onSelect(opt)}
+                    className={cn(
+                      "w-full flex items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-sm text-left transition-colors cursor-pointer",
+                      isSelected
+                        ? "bg-[var(--color-sand)] text-[var(--color-papaya-deep)] font-semibold"
+                        : "text-[var(--color-ink)] hover:bg-[var(--color-sand)]/70"
+                    )}
+                  >
+                    <span className="truncate">{opt}</span>
+                    {isSelected && <Check className="w-4 h-4 shrink-0" />}
+                  </button>
+                </li>
+              );
+            })}
+          </motion.ul>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
 
 function HeroSearchBarContent() {
   const router = useRouter();
@@ -51,7 +165,7 @@ function HeroSearchBarContent() {
   });
   const [guests, setGuests] = useState(queryGuests || "Add guests");
 
-  const [openDropdown, setOpenDropdown] = useState<"location" | "type" | "guests" | null>(null);
+  const [openDropdown, setOpenDropdown] = useState<DropdownKey | null>(null);
   const [openUpward, setOpenUpward] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -72,29 +186,31 @@ function HeroSearchBarContent() {
     else setGuests("Add guests");
   }, [queryLoc, queryType, queryGuests]);
 
-  // Dynamically determine whether dropdown should open upward or downward
+  // Open the menu upward when there isn't room below.
   useEffect(() => {
     if (openDropdown && containerRef.current) {
       const rect = containerRef.current.getBoundingClientRect();
       const spaceBelow = window.innerHeight - rect.bottom;
-      // If space below is less than 280px and space above is greater, open upward
-      if (spaceBelow < 280 && rect.top > 280) {
-        setOpenUpward(true);
-      } else {
-        setOpenUpward(false);
-      }
+      setOpenUpward(spaceBelow < 300 && rect.top > 300);
     }
   }, [openDropdown]);
 
-  // Close dropdown on click outside
+  // Close on outside click / Escape.
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
         setOpenDropdown(null);
       }
     }
+    function handleEsc(e: KeyboardEvent) {
+      if (e.key === "Escape") setOpenDropdown(null);
+    }
     document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleEsc);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleEsc);
+    };
   }, []);
 
   const handleSearch = () => {
@@ -123,195 +239,100 @@ function HeroSearchBarContent() {
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter") {
+    if (e.key === "Enter" && (e.target as HTMLElement).getAttribute("role") !== "option") {
       handleSearch();
     }
   };
 
+  const toggle = (k: DropdownKey) => setOpenDropdown(openDropdown === k ? null : k);
+
   return (
-    <div
+    <motion.div
       ref={containerRef}
       onKeyDown={handleKeyDown}
-      className="relative z-30 -mt-7 sm:-mt-9 md:-mt-10 mb-6 sm:mb-8 md:mb-10 w-[92%] sm:w-[88%] md:w-[78%] lg:w-[68%] max-w-4xl 2xl:max-w-5xl mx-auto"
+      initial={{ opacity: 0, y: 30 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 1, delay: 1.1, ease: EASE }}
+      className="relative z-30 w-full sm:w-[86%] md:w-[76%] lg:w-[84%] max-w-[1040px] mx-auto shrink-0"
     >
-      {/* Single Horizontal Bar Across ALL Screen Sizes */}
-      <div className="bg-white rounded-full shadow-[0_8px_24px_rgba(0,0,0,0.08)] hover:shadow-[0_12px_32px_rgba(0,0,0,0.12)] border border-neutral-200/80 p-1 sm:p-2 md:p-2.5 px-3 sm:px-5 md:px-7 lg:px-8 flex flex-row items-center justify-between gap-1 sm:gap-2 md:gap-3 transition-all duration-300">
+      <div className="bg-white/95 backdrop-blur-md rounded-[22px] sm:rounded-[28px] lg:rounded-full p-1.5 sm:p-2 lg:p-2.5 border border-white shadow-[0_30px_80px_-24px_rgba(0,0,0,0.45),0_2px_6px_rgba(22,50,60,0.06)] text-left grid grid-cols-2 sm:flex sm:flex-col lg:flex-row lg:items-center gap-x-1 gap-y-0.5 sm:gap-1 lg:gap-0">
+        <Field
+          id="location"
+          className="col-span-2"
+          label="Location"
+          icon={MapPin}
+          value={location === "All Locations" ? "Where to?" : location}
+          placeholder={location === "All Locations"}
+          open={openDropdown === "location"}
+          openUpward={openUpward}
+          onToggle={() => toggle("location")}
+          options={LOCATIONS}
+          selected={location}
+          onSelect={(v) => {
+            setLocation(v);
+            setOpenDropdown(null);
+          }}
+        />
 
-        {/* Location Field */}
-        <div className="relative flex-1 min-w-0 group">
-          <button
-            type="button"
-            onClick={() => setOpenDropdown(openDropdown === "location" ? null : "location")}
-            className="w-full text-left flex flex-col justify-center py-1 px-1.5 sm:px-2.5 rounded-full hover:bg-neutral-50 transition-colors font-bricolage cursor-pointer focus:outline-none"
-          >
-            <span className="text-[8.5px] sm:text-[10px] md:text-[11px] font-semibold text-[#C07A5A] uppercase tracking-[0.14em] block truncate">
-              Location
-            </span>
-            <span className="text-[10.5px] sm:text-xs md:text-sm font-medium text-[#16323C] flex items-center justify-between gap-0.5 sm:gap-1 min-w-0">
-              <span className="truncate">{location === "All Locations" ? "Where to?" : location}</span>
-              <ChevronDown className={cn("w-3 h-3 sm:w-3.5 sm:h-3.5 text-neutral-400 transition-transform duration-200 shrink-0", openDropdown === "location" && "rotate-180")} />
-            </span>
-          </button>
+        <div aria-hidden className="col-span-2 h-px lg:h-9 lg:w-px mx-3 sm:mx-4 lg:mx-1 bg-[var(--color-line)] shrink-0" />
 
-          {/* Location Dropdown Menu */}
-          {openDropdown === "location" && (
-            <div
-              className={cn(
-                "absolute left-0 w-48 sm:w-56 rounded-2xl bg-white border border-neutral-100 shadow-2xl py-2 z-50 animate-in fade-in duration-150 font-bricolage max-h-64 overflow-y-auto",
-                openUpward
-                  ? "bottom-full mb-3 slide-in-from-bottom-2 shadow-[0_-12px_36px_rgba(0,0,0,0.15)]"
-                  : "top-full mt-2 slide-in-from-top-2"
-              )}
-            >
-              {LOCATIONS.map((loc) => {
-                const isSelected = location === loc || (loc === "All Locations" && (!location || location === "All Locations"));
-                return (
-                  <button
-                    key={loc}
-                    type="button"
-                    onClick={() => {
-                      setLocation(loc);
-                      setOpenDropdown(null);
-                    }}
-                    className={cn(
-                      "w-full text-left px-3.5 py-2 text-xs sm:text-sm transition-colors flex items-center gap-2 cursor-pointer",
-                      isSelected ? "bg-[#F7F2EA] text-[#C07A5A] font-semibold" : "text-[#16323C] hover:bg-neutral-50"
-                    )}
-                  >
-                    <MapPin className={cn("w-3.5 h-3.5 shrink-0", isSelected ? "text-[#C07A5A]" : "text-neutral-400")} />
-                    <span className="truncate">{loc}</span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
+        <Field
+          id="type"
+          label="Property type"
+          icon={HomeIcon}
+          value={propertyType}
+          open={openDropdown === "type"}
+          openUpward={openUpward}
+          onToggle={() => toggle("type")}
+          options={PROPERTY_TYPES.map((p) => p.label)}
+          selected={propertyType}
+          onSelect={(v) => {
+            setPropertyType(v);
+            setOpenDropdown(null);
+          }}
+        />
 
-        {/* Divider 1 */}
-        <div className="w-px h-6 sm:h-7 md:h-8 bg-neutral-200/80 shrink-0 mx-0.5 sm:mx-1" />
+        <div aria-hidden className="hidden sm:block h-px lg:h-9 lg:w-px mx-4 lg:mx-1 bg-[var(--color-line)] shrink-0" />
 
-        {/* Property Type Field */}
-        <div className="relative flex-1 min-w-0 group">
-          <button
-            type="button"
-            onClick={() => setOpenDropdown(openDropdown === "type" ? null : "type")}
-            className="w-full text-left flex flex-col justify-center py-1 px-1.5 sm:px-2.5 rounded-full hover:bg-neutral-50 transition-colors font-bricolage cursor-pointer focus:outline-none"
-          >
-            <span className="text-[8.5px] sm:text-[10px] md:text-[11px] font-semibold text-[#C07A5A] uppercase tracking-[0.14em] block truncate">
-              Property Type
-            </span>
-            <span className="text-[10.5px] sm:text-xs md:text-sm font-medium text-[#16323C] flex items-center justify-between gap-0.5 sm:gap-1 min-w-0">
-              <span className="truncate">{propertyType}</span>
-              <ChevronDown className={cn("w-3 h-3 sm:w-3.5 sm:h-3.5 text-neutral-400 transition-transform duration-200 shrink-0", openDropdown === "type" && "rotate-180")} />
-            </span>
-          </button>
+        <Field
+          id="guests"
+          label="Guests"
+          icon={Users}
+          value={guests}
+          placeholder={guests === "Add guests"}
+          open={openDropdown === "guests"}
+          openUpward={openUpward}
+          onToggle={() => toggle("guests")}
+          options={GUEST_OPTIONS}
+          selected={guests}
+          align="right"
+          onSelect={(v) => {
+            setGuests(v);
+            setOpenDropdown(null);
+          }}
+        />
 
-          {/* Property Type Dropdown Menu */}
-          {openDropdown === "type" && (
-            <div
-              className={cn(
-                "absolute left-1/2 -translate-x-1/2 sm:translate-x-0 sm:left-0 w-44 sm:w-52 rounded-2xl bg-white border border-neutral-100 shadow-2xl py-2 z-50 animate-in fade-in duration-150 font-bricolage",
-                openUpward
-                  ? "bottom-full mb-3 slide-in-from-bottom-2 shadow-[0_-12px_36px_rgba(0,0,0,0.15)]"
-                  : "top-full mt-2 slide-in-from-top-2"
-              )}
-            >
-              {PROPERTY_TYPES.map((pt) => {
-                const isSelected = propertyType === pt.label || (pt.value === "all-homes" && (!propertyType || propertyType === "All Homes"));
-                return (
-                  <button
-                    key={pt.value}
-                    type="button"
-                    onClick={() => {
-                      setPropertyType(pt.label);
-                      setOpenDropdown(null);
-                    }}
-                    className={cn(
-                      "w-full text-left px-3.5 py-2 text-xs sm:text-sm transition-colors flex items-center gap-2 cursor-pointer",
-                      isSelected ? "bg-[#F7F2EA] text-[#C07A5A] font-semibold" : "text-[#16323C] hover:bg-neutral-50"
-                    )}
-                  >
-                    <HomeIcon className={cn("w-3.5 h-3.5 shrink-0", isSelected ? "text-[#C07A5A]" : "text-neutral-400")} />
-                    <span className="truncate">{pt.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
-        {/* Divider 2 */}
-        <div className="w-px h-6 sm:h-7 md:h-8 bg-neutral-200/80 shrink-0 mx-0.5 sm:mx-1" />
-
-        {/* Guests Field */}
-        <div className="relative flex-1 min-w-0 group">
-          <button
-            type="button"
-            onClick={() => setOpenDropdown(openDropdown === "guests" ? null : "guests")}
-            className="w-full text-left flex flex-col justify-center py-1 px-1.5 sm:px-2.5 rounded-full hover:bg-neutral-50 transition-colors font-bricolage cursor-pointer focus:outline-none"
-          >
-            <span className="text-[8.5px] sm:text-[10px] md:text-[11px] font-semibold text-[#C07A5A] uppercase tracking-[0.14em] block truncate">
-              Guests
-            </span>
-            <span className="text-[10.5px] sm:text-xs md:text-sm font-medium text-[#16323C] flex items-center justify-between gap-0.5 sm:gap-1 min-w-0">
-              <span className="truncate">{guests}</span>
-              <ChevronDown className={cn("w-3 h-3 sm:w-3.5 sm:h-3.5 text-neutral-400 transition-transform duration-200 shrink-0", openDropdown === "guests" && "rotate-180")} />
-            </span>
-          </button>
-
-          {/* Guests Dropdown Menu */}
-          {openDropdown === "guests" && (
-            <div
-              className={cn(
-                "absolute right-0 w-44 sm:w-52 rounded-2xl bg-white border border-neutral-100 shadow-2xl py-2 z-50 animate-in fade-in duration-150 font-bricolage",
-                openUpward
-                  ? "bottom-full mb-3 slide-in-from-bottom-2 shadow-[0_-12px_36px_rgba(0,0,0,0.15)]"
-                  : "top-full mt-2 slide-in-from-top-2"
-              )}
-            >
-              {GUEST_OPTIONS.map((opt) => {
-                const isSelected = guests === opt || (opt === "Add guests" && (!guests || guests === "Add guests"));
-                return (
-                  <button
-                    key={opt}
-                    type="button"
-                    onClick={() => {
-                      setGuests(opt);
-                      setOpenDropdown(null);
-                    }}
-                    className={cn(
-                      "w-full text-left px-3.5 py-2 text-xs sm:text-sm transition-colors flex items-center gap-2 cursor-pointer",
-                      isSelected ? "bg-[#F7F2EA] text-[#C07A5A] font-semibold" : "text-[#16323C] hover:bg-neutral-50"
-                    )}
-                  >
-                    <Users className={cn("w-3.5 h-3.5 shrink-0", isSelected ? "text-[#C07A5A]" : "text-neutral-400")} />
-                    <span className="truncate">{opt}</span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
-        {/* Search Action Button */}
         <button
           type="button"
           onClick={handleSearch}
           aria-label="Search Stays"
-          className="w-8 h-8 sm:w-9 sm:h-9 md:w-10 md:h-10 lg:w-11 lg:h-11 rounded-full bg-[#C07A5A] hover:bg-[#A04415] active:scale-95 transition-all duration-200 flex items-center justify-center text-white shadow-sm cursor-pointer shrink-0 ml-1 sm:ml-2 group"
+          className="group col-span-2 mt-1 lg:mt-0 lg:ml-2 h-12 sm:h-14 lg:h-[60px] lg:px-7 shrink-0 rounded-full bg-[var(--color-papaya)] hover:bg-[var(--color-papaya-deep)] text-white flex items-center justify-center gap-2.5 font-sans text-[13px] font-semibold uppercase tracking-[0.14em] transition-all duration-300 hover:shadow-[0_12px_28px_-8px_rgba(196,112,79,0.7)] active:scale-[0.97] cursor-pointer"
         >
-          <Search className="w-3.5 h-3.5 sm:w-4 sm:h-4 md:w-4.5 md:h-4.5 group-hover:scale-110 transition-transform duration-200" />
+          <Search className="w-[18px] h-[18px] transition-transform duration-300 group-hover:scale-110" />
+          <span>Search</span>
         </button>
       </div>
-    </div>
+    </motion.div>
   );
 }
 
 export default function HeroSearchBar() {
   return (
-    <Suspense fallback={
-      <div className="relative z-30 -mt-7 sm:-mt-9 md:-mt-10 mb-6 sm:mb-8 md:mb-10 w-[92%] sm:w-[88%] md:w-[78%] lg:w-[68%] max-w-4xl 2xl:max-w-5xl mx-auto h-14 bg-white/80 rounded-full" />
-    }>
+    <Suspense
+      fallback={
+        <div className="relative z-30 w-full sm:w-[86%] md:w-[76%] lg:w-[84%] max-w-[1040px] mx-auto h-[188px] sm:h-20 bg-white/80 rounded-[24px] lg:rounded-full" />
+      }
+    >
       <HeroSearchBarContent />
     </Suspense>
   );

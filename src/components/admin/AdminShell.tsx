@@ -170,6 +170,24 @@ export default function AdminShell({ children, userEmail }: Props) {
           );
         })}
 
+
+        <div className="mt-5 mb-3 px-3">
+          <span className="text-[10px] uppercase tracking-[0.15em] text-white/30 font-bricolage font-semibold">
+            Switch
+          </span>
+        </div>
+        <Link
+          href="/cms"
+          className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-bricolage text-white/55 hover:text-white/90 hover:bg-white/5 transition-all duration-150"
+        >
+          <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.7}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
+          </svg>
+          <span className="flex flex-col leading-tight">
+            Content CMS
+            <span className="text-[11px] text-white/35">Edit page text &amp; images</span>
+          </span>
+        </Link>
         <div className="mt-5 mb-3 px-3">
           <span className="text-[10px] uppercase tracking-[0.15em] text-white/30 font-bricolage font-semibold">
             Site

@@ -1,18 +1,16 @@
 "use client";
 
 import { useState, FormEvent } from "react";
-import Container from "@/components/Container";
 import Reveal from "@/components/ui/Reveal";
 import { ChevronDown } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { ArrowRight } from "lucide-react";
+import { MaskedHeading } from "@/components/ui/SectionHeading";
 
-const inputBase =
-  "w-full bg-transparent border-0 border-b border-neutral-300 focus:border-[#16323C] outline-none font-bricolage text-[13.5px] text-[#16323C] placeholder:text-transparent py-2 transition-colors duration-200";
+const inputBase = "pp-input";
 
-const labelBase =
-  "font-bricolage text-[11px] uppercase tracking-[0.14em] font-semibold text-[#C07A5A] block mb-2";
+const labelBase = "pp-label";
 
-export default function ContactSection() {
+export default function ContactSection({ c }: { c: Record<string, string> }) {
   const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
@@ -39,70 +37,62 @@ export default function ContactSection() {
   };
 
   return (
-    <section className="bg-white py-12 sm:py-16 md:py-20">
-      <Container>
-        <div className="h-px bg-neutral-200 mb-8 md:mb-12" />
+    <section className="bg-white pp-section">
+      <div className="pp-container">
 
         <div className="grid grid-cols-1 lg:grid-cols-[2fr_3fr] gap-12 lg:gap-16 items-start">
 
           {/* Left */}
           <Reveal>
-            <div className="flex flex-col justify-between h-full min-h-[480px] lg:min-h-[540px]">
+            <div className="flex flex-col justify-between h-full lg:min-h-[540px] lg:sticky lg:top-28">
               <div>
-                <h2
-                  className="font-playfair italic font-normal text-[#16323C] mb-6"
-                  style={{ fontSize: "clamp(1.8rem, 2.8vw, 2.6rem)" }}
-                >
-                  Contact
-                </h2>
-                <p className="font-bricolage text-[#16323C]/80 text-[15px] leading-relaxed max-w-[300px]">
-                  Pink Papaya Studio undertakes a limited number of projects each year. Enquiries.
-                </p>
+                <MaskedHeading text={c.heading || "*Contact*"} className="pp-h2 text-[var(--color-ink)] mb-6" />
+                <p className="pp-lead max-w-[360px]">{c.description}</p>
               </div>
-              <p className="font-bricolage text-[9px] uppercase tracking-[0.22em] text-neutral-400 mt-16">
-                Each enquiry is considered with intention.
+              <p className="font-display italic text-[20px] text-[var(--color-papaya)] mt-10 lg:mt-16">
+                {c.tagline}
               </p>
             </div>
           </Reveal>
 
           {/* Right — form box */}
           <Reveal delay={0.1}>
-            <div className="border border-neutral-200 p-8 md:p-10">
-              <form onSubmit={handleSubmit} className="flex flex-col gap-8">
+            <div className="rounded-[28px] bg-[var(--color-sand)] p-6 sm:p-10 md:p-12">
+              <form onSubmit={handleSubmit} className="flex flex-col gap-5">
 
                 {/* Row 1 — Name + Email */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                   <div>
-                    <label className={labelBase}>Name</label>
-                    <input type="text" name="name" required className={inputBase} />
+                    <label htmlFor="ic-name" className={labelBase}>Name</label>
+                    <input type="text" id="ic-name" name="name" required className={inputBase} />
                   </div>
                   <div>
-                    <label className={labelBase}>Email</label>
-                    <input type="email" name="email" required className={inputBase} />
+                    <label htmlFor="ic-email" className={labelBase}>Email</label>
+                    <input type="email" id="ic-email" name="email" required className={inputBase} />
                   </div>
                 </div>
 
                 {/* Row 2 — Phone + Project Location */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                   <div>
-                    <label className={labelBase}>Phone</label>
-                    <input type="tel" name="phone" className={inputBase} />
+                    <label htmlFor="ic-phone" className={labelBase}>Phone</label>
+                    <input type="tel" id="ic-phone" name="phone" className={inputBase} />
                   </div>
                   <div>
-                    <label className={labelBase}>Project Location</label>
-                    <input type="text" name="location" className={inputBase} />
+                    <label htmlFor="ic-location" className={labelBase}>Project Location</label>
+                    <input type="text" id="ic-location" name="location" className={inputBase} />
                   </div>
                 </div>
 
                 {/* Row 3 — Project Scale + Timeline */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                   <div>
-                    <label className={labelBase}>Project Scale</label>
+                    <label htmlFor="ic-scale" className={labelBase}>Project Scale</label>
                     <div className="relative">
                       <select
-                        name="scale"
+                        id="ic-scale" name="scale"
                         defaultValue=""
-                        className={`${inputBase} appearance-none pr-6 cursor-pointer`}
+                        className={`${inputBase} appearance-none pr-10 cursor-pointer`}
                       >
                         <option value="" disabled>Select scale...</option>
                         <option value="single-room">Single Room</option>
@@ -110,23 +100,23 @@ export default function ContactSection() {
                         <option value="villa">Villa / Estate</option>
                         <option value="commercial">Commercial</option>
                       </select>
-                      <ChevronDown size={13} className="absolute right-0 top-1/2 -translate-y-1/2 text-neutral-400 pointer-events-none" />
+                      <ChevronDown size={16} className="absolute right-4 top-1/2 -translate-y-1/2 text-[var(--color-muted)] pointer-events-none" />
                     </div>
                   </div>
                   <div>
-                    <label className={labelBase}>Timeline</label>
-                    <input type="text" name="timeline" placeholder="e.g. 3–6 months" className={`${inputBase} placeholder:text-neutral-300`} />
+                    <label htmlFor="ic-timeline" className={labelBase}>Timeline</label>
+                    <input type="text" id="ic-timeline" name="timeline" placeholder="e.g. 3–6 months" className={inputBase} />
                   </div>
                 </div>
 
                 {/* Row 4 — Service Required */}
                 <div>
-                  <label className={labelBase}>Service Required</label>
-                  <div className="relative">
+                  <label htmlFor="ic-service" className={labelBase}>Service Required</label>
+                    <div className="relative">
                     <select
-                      name="service"
+                      id="ic-service" name="service"
                       defaultValue=""
-                      className={`${inputBase} appearance-none pr-6 cursor-pointer`}
+                      className={`${inputBase} appearance-none pr-10 cursor-pointer`}
                     >
                       <option value="" disabled>Select service...</option>
                       <option value="complete">Complete Project Realisation</option>
@@ -136,17 +126,17 @@ export default function ContactSection() {
                       <option value="advisory">Private Design Advisory</option>
                       <option value="styling">Final Styling & Calibration</option>
                     </select>
-                    <ChevronDown size={13} className="absolute right-0 top-1/2 -translate-y-1/2 text-neutral-400 pointer-events-none" />
+                    <ChevronDown size={16} className="absolute right-4 top-1/2 -translate-y-1/2 text-[var(--color-muted)] pointer-events-none" />
                   </div>
                 </div>
 
                 {/* Row 5 — Project Details */}
                 <div>
-                  <label className={labelBase}>Project Details</label>
-                  <textarea
-                    name="details"
+                  <label htmlFor="ic-details" className={labelBase}>Project Details</label>
+                    <textarea
+                    id="ic-details" name="details"
                     rows={5}
-                    className={`${inputBase} resize-none`}
+                    className={inputBase}
                   />
                 </div>
 
@@ -162,24 +152,18 @@ export default function ContactSection() {
 
                 {/* Submit */}
                 <div className="flex items-center justify-between gap-4">
-                  <p
-                    className="font-bricolage text-[11px]"
-                    aria-live="polite"
-                  >
+                  <p className="font-sans text-[13px]" aria-live="polite">
                     {status === "success" && (
-                      <span className="text-[#16323C]">Thank you — we&apos;ll be in touch.</span>
+                      <span className="text-[var(--color-ink)]">Thank you — we&apos;ll be in touch.</span>
                     )}
                     {status === "error" && (
                       <span className="text-red-600">Something went wrong. Please try again.</span>
                     )}
                   </p>
-                  <Button
-                    type="submit"
-                    disabled={status === "submitting"}
-                    className="font-bricolage text-[11px] uppercase tracking-[0.22em] font-semibold h-12 px-10 disabled:opacity-70"
-                  >
+                  <button type="submit" disabled={status === "submitting"} className="pp-btn pp-btn--dark shrink-0 disabled:opacity-70">
                     {status === "submitting" ? "Sending..." : status === "success" ? "Sent" : "Submit"}
-                  </Button>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
                 </div>
 
               </form>
@@ -187,7 +171,7 @@ export default function ContactSection() {
           </Reveal>
 
         </div>
-      </Container>
+      </div>
     </section>
   );
 }

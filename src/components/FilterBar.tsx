@@ -1,6 +1,6 @@
 "use client";
 
-import { SlidersHorizontal } from "lucide-react";
+import { SlidersHorizontal, Plus, Minus, Check } from "lucide-react";
 import { cn } from "@/utils/utils";
 
 type PropertyType = { id: string; name: string };
@@ -23,17 +23,7 @@ type FilterBarProps = {
   className?: string;
 };
 
-function Divider() {
-  return <div className="h-px bg-neutral-200" />;
-}
 
-function SectionLabel({ children }: { children: React.ReactNode }) {
-  return (
-    <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-neutral-400 font-bricolage mb-3">
-      {children}
-    </p>
-  );
-}
 
 export default function FilterBar({
   propertyTypes,
@@ -73,171 +63,156 @@ export default function FilterBar({
   }
 
   return (
-    <div className={cn("bg-white", className)}>
-      {/* Header */}
-      <div className="flex items-center justify-between pb-4">
-        <div className="flex items-center gap-2">
-          <SlidersHorizontal className="w-4 h-4 text-neutral-700" strokeWidth={2} />
-          <span className="font-semibold text-[15px] text-neutral-900 font-bricolage">Filters</span>
+    <div className={cn("flex min-h-0 flex-col rounded-[22px] border border-[var(--color-line)] bg-white font-sans overflow-hidden", className)}>
+      <div className="flex shrink-0 items-center justify-between border-b border-[var(--color-line)] px-6 py-4">
+        <div className="flex items-center gap-2.5">
+          <SlidersHorizontal className="w-[18px] h-[18px] text-[var(--color-papaya)]" strokeWidth={1.6} />
+          <span className="font-display text-[21px] text-[var(--color-ink)]">Filters</span>
         </div>
         {hasActive && (
           <button
             onClick={onClearFilters}
-            className="text-[11px] font-semibold uppercase tracking-wider text-[#9A6648] hover:text-[#7a4f34] transition-colors font-bricolage"
+            className="pp-link !text-[11px] !text-[var(--color-papaya)] cursor-pointer"
           >
             Clear all
           </button>
         )}
       </div>
 
-      <Divider />
-
-      {/* Property Type */}
-      <div className="py-5">
-        <SectionLabel>Property Type</SectionLabel>
-        <div className="space-y-2.5">
+      <div data-lenis-prevent className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pb-6 [scrollbar-width:thin] [scrollbar-color:var(--color-line)_transparent]">
+      <Group label="Property type" first>
+        <div className="flex flex-wrap gap-2">
           {propertyTypes.map((pt) => {
             const active = selectedPropertyType === pt.id || (!selectedPropertyType && pt.id === "all-homes");
             return (
-              <label
+              <Chip
                 key={pt.id}
-                className="flex items-center gap-2.5 cursor-pointer group"
+                active={active}
+                role="radio"
+                onClick={() => onPropertyTypeChange(pt.id === "all-homes" ? "" : pt.id)}
               >
-                <span
-                  className={cn(
-                    "flex-shrink-0 w-[18px] h-[18px] rounded-full border-2 flex items-center justify-center transition-colors",
-                    active
-                      ? "border-neutral-900 bg-neutral-900"
-                      : "border-neutral-300 bg-white group-hover:border-neutral-500"
-                  )}
-                >
-                  {active && <span className="w-[6px] h-[6px] rounded-full bg-white" />}
-                </span>
-                <input
-                  type="radio"
-                  name="propertyType"
-                  value={pt.id}
-                  checked={active}
-                  onChange={() => onPropertyTypeChange(pt.id === "all-homes" ? "" : pt.id)}
-                  className="sr-only"
-                />
-                <span className={cn("text-[13.5px] font-bricolage", active ? "text-neutral-900 font-medium" : "text-neutral-600")}>
-                  {pt.name}
-                </span>
-              </label>
+                {pt.name}
+              </Chip>
             );
           })}
         </div>
-      </div>
+      </Group>
 
-      <Divider />
-
-      {/* Number of Bedrooms */}
-      <div className="py-5">
-        <SectionLabel>Number of Bedrooms</SectionLabel>
-        <div className="flex items-center gap-4">
-          <button
+      <Group label="Bedrooms">
+        <div className="flex items-center justify-between rounded-full border border-[var(--color-line)] p-1.5">
+          <StepBtn
+            label="Decrease bedrooms"
+            disabled={selectedBedrooms <= 1}
             onClick={() => onBedroomsChange(Math.max(1, selectedBedrooms - 1))}
-            className="w-7 h-7 rounded-full border border-neutral-300 flex items-center justify-center text-neutral-600 hover:border-neutral-500 hover:text-neutral-900 transition-colors text-base leading-none"
-            aria-label="Decrease bedrooms"
           >
-            −
-          </button>
-          <span className="text-[15px] font-medium text-neutral-900 font-bricolage w-4 text-center">
-            {selectedBedrooms}
+            <Minus className="w-4 h-4" />
+          </StepBtn>
+          <span className="text-[15px] font-medium text-[var(--color-ink)]" aria-live="polite">
+            {selectedBedrooms > 1 ? `${selectedBedrooms}+ bedrooms` : "Any"}
           </span>
-          <button
-            onClick={() => onBedroomsChange(selectedBedrooms + 1)}
-            className="w-7 h-7 rounded-full border border-neutral-300 flex items-center justify-center text-neutral-600 hover:border-neutral-500 hover:text-neutral-900 transition-colors text-base leading-none"
-            aria-label="Increase bedrooms"
-          >
-            +
-          </button>
+          <StepBtn label="Increase bedrooms" onClick={() => onBedroomsChange(selectedBedrooms + 1)}>
+            <Plus className="w-4 h-4" />
+          </StepBtn>
         </div>
-      </div>
+      </Group>
 
-      <Divider />
-
-      {/* Goa Locations */}
       {locations.length > 0 && (
-        <>
-          <div className="py-5">
-            <SectionLabel>Goa Locations</SectionLabel>
-            <div className="space-y-2.5">
-              {locations.map((loc) => {
-                const checked = selectedLocations.includes(loc.id);
-                return (
-                  <label key={loc.id} className="flex items-center gap-2.5 cursor-pointer group">
-                    <span
-                      className={cn(
-                        "flex-shrink-0 w-[16px] h-[16px] rounded-sm border-2 flex items-center justify-center transition-colors",
-                        checked
-                          ? "border-neutral-900 bg-neutral-900"
-                          : "border-neutral-300 bg-white group-hover:border-neutral-500"
-                      )}
-                    >
-                      {checked && (
-                        <svg width="9" height="7" viewBox="0 0 9 7" fill="none">
-                          <path d="M1 3.5L3.5 6L8 1" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                        </svg>
-                      )}
-                    </span>
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      onChange={() => toggleLocation(loc.id)}
-                      className="sr-only"
-                    />
-                    <span className={cn("text-[13.5px] font-bricolage", checked ? "text-neutral-900 font-medium" : "text-neutral-600")}>
-                      {loc.name}
-                    </span>
-                  </label>
-                );
-              })}
-            </div>
+        <Group label="Goa locations">
+          <div className="flex flex-wrap gap-2">
+            {locations.map((loc) => (
+              <Chip
+                key={loc.id}
+                active={selectedLocations.includes(loc.id)}
+                role="checkbox"
+                onClick={() => toggleLocation(loc.id)}
+              >
+                {loc.name}
+              </Chip>
+            ))}
           </div>
-          <Divider />
-        </>
+        </Group>
       )}
 
-      {/* Collections */}
       {collections.length > 0 && (
-        <div className="py-5">
-          <SectionLabel>Collections</SectionLabel>
-          <div className="space-y-2.5">
-            {collections.map((col) => {
-              const checked = selectedCollections.includes(col.id);
-              return (
-                <label key={col.id} className="flex items-center gap-2.5 cursor-pointer group">
-                  <span
-                    className={cn(
-                      "flex-shrink-0 w-[16px] h-[16px] rounded-sm border-2 flex items-center justify-center transition-colors",
-                      checked
-                        ? "border-neutral-900 bg-neutral-900"
-                        : "border-neutral-300 bg-white group-hover:border-neutral-500"
-                    )}
-                  >
-                    {checked && (
-                      <svg width="9" height="7" viewBox="0 0 9 7" fill="none">
-                        <path d="M1 3.5L3.5 6L8 1" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
-                    )}
-                  </span>
-                  <input
-                    type="checkbox"
-                    checked={checked}
-                    onChange={() => toggleCollection(col.id)}
-                    className="sr-only"
-                  />
-                  <span className={cn("text-[13.5px] font-bricolage", checked ? "text-neutral-900 font-medium" : "text-neutral-600")}>
-                    {col.name}
-                  </span>
-                </label>
-              );
-            })}
+        <Group label="Collections" last>
+          <div className="flex flex-wrap gap-2">
+            {collections.map((col) => (
+              <Chip
+                key={col.id}
+                active={selectedCollections.includes(col.id)}
+                role="checkbox"
+                onClick={() => toggleCollection(col.id)}
+              >
+                {col.name}
+              </Chip>
+            ))}
           </div>
-        </div>
+        </Group>
       )}
+      </div>
     </div>
+  );
+}
+
+function Group({ label, children, last, first }: { label: string; children: React.ReactNode; last?: boolean; first?: boolean }) {
+  return (
+    <div className={cn("py-5", !first && "border-t border-[var(--color-line)]", last && "pb-0")}>
+      <p className="mb-3.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--color-muted)]">{label}</p>
+      {children}
+    </div>
+  );
+}
+
+function Chip({
+  active,
+  role,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  role: "radio" | "checkbox";
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      role={role}
+      aria-checked={active}
+      onClick={onClick}
+      className={cn(
+        "inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-[13px] transition-all duration-300 cursor-pointer active:scale-95",
+        active
+          ? "border-[var(--color-ink)] bg-[var(--color-ink)] text-white"
+          : "border-[var(--color-line)] text-[var(--color-ink-soft)] hover:border-[var(--color-ink)]/40 hover:text-[var(--color-ink)]"
+      )}
+    >
+      {active && role === "checkbox" && <Check className="w-3.5 h-3.5" />}
+      {children}
+    </button>
+  );
+}
+
+function StepBtn({
+  label,
+  onClick,
+  disabled,
+  children,
+}: {
+  label: string;
+  onClick: () => void;
+  disabled?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      disabled={disabled}
+      onClick={onClick}
+      className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--color-sand)] text-[var(--color-ink)] transition-colors hover:bg-[var(--color-ink)] hover:text-white disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+    >
+      {children}
+    </button>
   );
 }

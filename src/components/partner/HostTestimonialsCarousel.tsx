@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { MaskedHeading } from "@/components/ui/SectionHeading";
 
 type Testimonial = { id: string; name: string; role: string; quote: string };
 
@@ -19,6 +20,9 @@ export default function HostTestimonialsCarousel() {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const [direction, setDirection] = useState(1);
+  // Bumped on every change so the progress line restarts from zero, also after an arrow tap.
+  const [cycle, setCycle] = useState(0);
+  const touch = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
     fetch("/api/host-testimonials")
@@ -30,7 +34,11 @@ export default function HostTestimonialsCarousel() {
   const goTo = useCallback((i: number, dir: number) => {
     setDirection(dir);
     setIndex(i);
+    setCycle((c) => c + 1);
   }, []);
+  const prev = useCallback(() => {
+    goTo((index - 1 + items.length) % items.length, -1);
+  }, [index, items.length, goTo]);
 
   const next = useCallback(() => {
     goTo((index + 1) % items.length, 1);
@@ -52,19 +60,17 @@ export default function HostTestimonialsCarousel() {
 
   return (
     <section
-      className="py-12 sm:py-16 md:py-20 bg-white border-t border-neutral-100"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
+      className="pp-section bg-white"
+      // Only a real mouse hover pauses; taps on a phone must not stop the slider or hide the line.
+      onPointerEnter={(e) => e.pointerType === "mouse" && setPaused(true)}
+      onPointerLeave={(e) => e.pointerType === "mouse" && setPaused(false)}
     >
-      <div className="max-w-7xl mx-auto px-6 md:px-12 lg:px-20">
+      <div className="pp-container">
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_2fr] gap-16 lg:gap-24 items-start">
 
           {/* Left: sticky heading */}
           <div className="lg:pt-2">
-            <h2 className="font-playfair italic font-normal text-4xl md:text-5xl text-[#16323C] leading-tight">
-              What Our<br />
-              Hosts Say
-            </h2>
+            <MaskedHeading text="What Our Hosts *Say*" className="pp-h2 text-[var(--color-ink)] max-w-[12ch]" />
 
             {/* Dot nav */}
             {items.length > 1 && (
@@ -77,7 +83,7 @@ export default function HostTestimonialsCarousel() {
                     style={{
                       width: i === index ? 24 : 8,
                       height: 8,
-                      background: i === index ? "#C07A5A" : "#D1C5B8",
+                      background: i === index ? "var(--color-papaya)" : "var(--color-line)",
                     }}
                     aria-label={`Testimonial ${i + 1}`}
                   />
@@ -85,22 +91,33 @@ export default function HostTestimonialsCarousel() {
               </div>
             )}
 
-            {/* Progress bar */}
-            {!paused && items.length > 1 && (
-              <div className="mt-4 h-[2px] bg-neutral-100 rounded-full overflow-hidden w-24">
+            {/* Progress bar: always shown; restarts on every change and holds while paused */}
+            {items.length > 1 && (
+              <div className="mt-4 h-[2px] bg-[var(--color-line)] rounded-full overflow-hidden w-24">
                 <motion.div
-                  key={`prog-${index}`}
-                  className="h-full bg-[#C07A5A] rounded-full"
+                  key={`prog-${cycle}-${paused}`}
+                  className="h-full bg-[var(--color-papaya)] rounded-full"
                   initial={{ width: "0%" }}
-                  animate={{ width: "100%" }}
-                  transition={{ duration: 6, ease: "linear" }}
+                  animate={{ width: paused ? "0%" : "100%" }}
+                  transition={{ duration: paused ? 0 : 6, ease: "linear" }}
                 />
               </div>
             )}
           </div>
 
           {/* Right: testimonial */}
-          <div className="relative min-h-[320px] flex flex-col justify-center">
+          <div
+            className="relative min-h-[320px] flex flex-col justify-center touch-pan-y"
+            onTouchStart={(e) => (touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY })}
+            onTouchEnd={(e) => {
+              const t = touch.current;
+              touch.current = null;
+              if (!t) return;
+              const dx = e.changedTouches[0].clientX - t.x;
+              const dy = e.changedTouches[0].clientY - t.y;
+              if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) (dx < 0 ? next : prev)();
+            }}
+          >
             <AnimatePresence mode="wait" custom={direction} initial={false}>
               <motion.div
                 key={current.id}
@@ -109,48 +126,48 @@ export default function HostTestimonialsCarousel() {
                 initial="enter"
                 animate="center"
                 exit="exit"
-                transition={{ duration: 0.5, ease: [0.32, 0, 0.67, 0] }}
+                transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
               >
                 {/* Decorative quote mark */}
                 <div
-                  className="font-playfair text-[96px] leading-none text-[#C07A5A] select-none mb-2"
-                  style={{ fontFamily: "var(--font-playfair)", lineHeight: 0.8 }}
+                  className="font-display text-[110px] leading-none text-[var(--color-papaya)] select-none mb-2"
+                  style={{ fontFamily: "var(--font-display)", lineHeight: 0.8 }}
                   aria-hidden
                 >
                   &ldquo;
                 </div>
 
                 {/* Quote text */}
-                <blockquote className="font-playfair text-2xl md:text-3xl lg:text-[2rem] font-normal italic text-[#16323C] leading-[1.45] mt-6 mb-10">
+                <blockquote className="font-display text-[1.5rem] sm:text-[1.9rem] lg:text-[2.15rem] font-normal text-[var(--color-ink)] leading-[1.4] mt-4 mb-10">
                   {current.quote}
                 </blockquote>
 
                 {/* Author + arrows */}
                 <div className="flex items-center justify-between gap-4">
                   <div>
-                    <p className="font-bricolage text-sm font-semibold uppercase tracking-[0.14em] text-[#16323C]">
+                    <p className="font-display text-[20px] text-[var(--color-ink)]">
                       {current.name}
                     </p>
                     {current.role && (
-                      <p className="font-bricolage text-xs uppercase tracking-[0.12em] text-neutral-400 mt-1">
+                      <p className="font-sans text-[13px] text-[var(--color-muted)] mt-1">
                         {current.role}
                       </p>
                     )}
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     <button
-                      onClick={() => goTo((index - 1 + items.length) % items.length, -1)}
+                      onClick={prev}
                       aria-label="Previous testimonial"
-                      className="flex items-center justify-center w-8 h-8 rounded-full border border-neutral-300 text-neutral-500 hover:border-[#16323C] hover:text-[#16323C] transition-colors duration-200"
+                      className="flex items-center justify-center w-12 h-12 rounded-full border border-[var(--color-line)] text-[var(--color-ink)] hover:bg-[var(--color-ink)] hover:border-[var(--color-ink)] hover:text-white transition-colors duration-300 cursor-pointer"
                     >
-                      <ChevronLeft size={15} />
+                      <ChevronLeft size={18} strokeWidth={1.6} />
                     </button>
                     <button
-                      onClick={() => goTo((index + 1) % items.length, 1)}
+                      onClick={next}
                       aria-label="Next testimonial"
-                      className="flex items-center justify-center w-8 h-8 rounded-full border border-neutral-300 text-neutral-500 hover:border-[#16323C] hover:text-[#16323C] transition-colors duration-200"
+                      className="flex items-center justify-center w-12 h-12 rounded-full border border-[var(--color-line)] text-[var(--color-ink)] hover:bg-[var(--color-ink)] hover:border-[var(--color-ink)] hover:text-white transition-colors duration-300 cursor-pointer"
                     >
-                      <ChevronRight size={15} />
+                      <ChevronRight size={18} strokeWidth={1.6} />
                     </button>
                   </div>
                 </div>
