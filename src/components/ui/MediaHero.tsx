@@ -53,8 +53,8 @@ export default function MediaHero({
   return (
     <section
       className={cn(
-        // Phones: the frame fills the screen and the nav floats over it, like the home hero.
-        "relative bg-white p-2 sm:pt-[88px] md:pt-[92px] sm:px-5 lg:px-7 sm:pb-5 lg:pb-7",
+        // The frame sits below the nav, with the same spacing as the home hero.
+        "relative bg-white pt-[88px] sm:pt-[100px] lg:pt-[112px] px-3 sm:px-5 lg:px-7 pb-3 sm:pb-5 lg:pb-7",
         size === "tall" && "lg:h-[100dvh] lg:flex lg:flex-col",
         className
       )}
@@ -65,9 +65,8 @@ export default function MediaHero({
         animate={{ clipPath: "inset(0% 0% 0% 0% round 32px)" }}
         transition={{ duration: 1.4, ease: EASE }}
         className={cn(
-          "relative w-full overflow-hidden rounded-[22px] sm:rounded-[32px] bg-[var(--color-ink-deep)] flex flex-col justify-center px-6 sm:px-12 lg:px-16 pt-[96px] pb-14 sm:py-20",
-          "max-sm:h-[calc(100svh-16px)]",
-          size === "tall" ? "min-h-[500px] sm:min-h-[600px] lg:min-h-[480px] lg:flex-1" : "min-h-[440px] sm:min-h-[520px] lg:min-h-[72vh]",
+          "relative w-full overflow-hidden rounded-[24px] sm:rounded-[32px] bg-[var(--color-ink-deep)] flex flex-col justify-center px-6 sm:px-12 lg:px-16 py-16 sm:py-20",
+          size === "tall" ? "min-h-[520px] sm:min-h-[600px] lg:min-h-[480px] lg:flex-1" : "min-h-[440px] sm:min-h-[520px] lg:min-h-[72vh]",
           left ? "items-start text-left" : "items-center text-center"
         )}
       >

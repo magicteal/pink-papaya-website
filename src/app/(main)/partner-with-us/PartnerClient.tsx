@@ -111,12 +111,12 @@ export default function PartnerClient({
   return (
     <div className="min-h-screen bg-white">
       {/* Hero */}
-      <section className="relative bg-white p-2 sm:pt-[88px] md:pt-[92px] sm:px-5 lg:px-7 sm:pb-5 lg:pb-7">
+      <section className="relative bg-white pt-[88px] sm:pt-[100px] lg:pt-[112px] px-3 sm:px-5 lg:px-7 pb-3 sm:pb-5 lg:pb-7">
         <motion.div
           initial={{ clipPath: "inset(4% 3% 4% 3% round 40px)" }}
           animate={{ clipPath: "inset(0% 0% 0% 0% round 32px)" }}
           transition={{ duration: 1.4, ease: EASE }}
-          className="relative overflow-hidden rounded-[22px] sm:rounded-[32px] bg-[var(--color-ink-deep)] max-sm:min-h-[calc(100svh-16px)] lg:min-h-[min(calc(100dvh-120px),720px)] flex items-center"
+          className="relative overflow-hidden rounded-[24px] sm:rounded-[32px] bg-[var(--color-ink-deep)] lg:min-h-[min(calc(100dvh-140px),720px)] flex items-center"
         >
           <div className="absolute inset-0 z-0 pp-kenburns">
             <Image
@@ -137,7 +137,7 @@ export default function PartnerClient({
             }}
           />
 
-          <div className="relative z-20 w-full px-5 sm:px-10 lg:px-16 pt-[104px] pb-8 sm:py-20">
+          <div className="relative z-20 w-full px-5 sm:px-10 lg:px-16 py-14 sm:py-20">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
               <div className="lg:col-span-7">
                 <MaskedHeading

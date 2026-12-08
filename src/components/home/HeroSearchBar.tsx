@@ -253,7 +253,7 @@ function HeroSearchBarContent() {
       initial={{ opacity: 0, y: 30 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 1, delay: 1.1, ease: EASE }}
-      className="relative z-30 w-full sm:w-[86%] md:w-[76%] lg:w-[84%] max-w-[1040px] mx-auto shrink-0"
+      className="relative z-30 w-[calc(100%-20px)] sm:w-[80%] md:w-[70%] lg:w-[78%] max-w-[1040px] mx-auto shrink-0"
     >
       <div className="bg-white/95 backdrop-blur-md rounded-[22px] sm:rounded-[28px] lg:rounded-full p-1.5 sm:p-2 lg:p-2.5 border border-white shadow-[0_30px_80px_-24px_rgba(0,0,0,0.45),0_2px_6px_rgba(22,50,60,0.06)] text-left grid grid-cols-2 sm:flex sm:flex-col lg:flex-row lg:items-center gap-x-1 gap-y-0.5 sm:gap-1 lg:gap-0">
         <Field

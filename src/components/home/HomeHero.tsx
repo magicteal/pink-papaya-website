@@ -72,10 +72,13 @@ export default function HomeHero({ content, slides, showSearchBar = true, classN
 
   return (
     <section
-      className={`relative bg-white p-2 sm:p-3 lg:p-4 h-[100svh] min-h-[540px] sm:min-h-[640px] lg:h-[100dvh] lg:min-h-[600px] max-h-[1200px] ${className || ""}`}
+      className={`relative bg-white pt-[88px] sm:pt-[100px] lg:pt-[112px] px-3 sm:px-5 lg:px-7 flex flex-col h-[100svh] min-h-[560px] max-h-[1100px] sm:h-auto sm:max-h-none lg:h-[100dvh] lg:max-h-[1200px] ${className || ""}`}
     >
-      {/* Full-screen frame: photo fills the viewport, the nav floats over it, the search sits inside. */}
-      <div ref={frameRef} className="relative h-full w-full rounded-[22px] sm:rounded-[32px] bg-[var(--color-ink-deep)]">
+      {/* Photo frame sits below the nav; the search bar overlaps its bottom edge. */}
+      <div
+        ref={frameRef}
+        className="relative w-full flex-1 min-h-[300px] sm:flex-none sm:min-h-[600px] lg:flex-1 lg:min-h-[460px] rounded-[24px] sm:rounded-[32px] bg-[var(--color-ink-deep)]"
+      >
         {/* Photo layer (clipped separately so the search menus can overflow the frame) */}
         <motion.div
           initial={{ clipPath: "inset(3% 3% 3% 3% round 36px)" }}
@@ -131,7 +134,11 @@ export default function HomeHero({ content, slides, showSearchBar = true, classN
         </motion.div>
 
         {/* Copy + search, centred a little above the middle; top padding clears the floating nav */}
-        <div className="relative z-20 h-full flex flex-col items-center justify-between lg:justify-center text-center px-3 sm:px-10 pt-[clamp(118px,21svh,190px)] sm:pt-[clamp(150px,21svh,220px)] lg:pt-[100px] pb-[clamp(70px,12svh,120px)] sm:pb-28 lg:pb-20">
+        <div
+          className={`relative z-20 h-full flex flex-col items-center justify-center text-center px-5 sm:px-12 pt-6 sm:pt-16 ${
+            showSearchBar ? "pb-[96px] sm:pb-32" : "pb-10 sm:pb-16"
+          }`}
+        >
           <motion.div style={{ y: copyY, opacity: copyOpacity }} className="max-w-4xl flex flex-col items-center px-2">
             <MaskedHeading
               as="h1"
@@ -151,11 +158,6 @@ export default function HomeHero({ content, slides, showSearchBar = true, classN
             </motion.p>
           </motion.div>
 
-          {showSearchBar && (
-            <div className="w-full mt-6 lg:mt-12">
-              <HeroSearchBar />
-            </div>
-          )}
         </div>
 
         {/* Slide dots */}
@@ -164,7 +166,7 @@ export default function HomeHero({ content, slides, showSearchBar = true, classN
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: 1.6, duration: 0.8 }}
-            className="absolute z-20 bottom-3 sm:bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-1"
+            className={`absolute z-20 left-1/2 -translate-x-1/2 flex items-center gap-1 ${showSearchBar ? "bottom-[66px] sm:bottom-[104px] lg:bottom-[64px]" : "bottom-4"}`}
           >
             {usable.map((src, i) => {
               const on = i === active % count;
@@ -186,6 +188,14 @@ export default function HomeHero({ content, slides, showSearchBar = true, classN
           </motion.div>
         )}
       </div>
+
+      {showSearchBar ? (
+        <div className="relative z-30 -mt-[60px] sm:-mt-20 lg:-mt-11 mb-3 sm:mb-6 shrink-0">
+          <HeroSearchBar />
+        </div>
+      ) : (
+        <div className="mb-6 sm:mb-10" />
+      )}
     </section>
   );
 }
