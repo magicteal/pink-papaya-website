@@ -114,8 +114,8 @@ export default function Navbar({ className }: { className?: string }) {
     >
       <div
         className={cn(
-          "w-full mx-auto bg-white/85 backdrop-blur-xl backdrop-saturate-150 border border-white/60 transition-all duration-300 pointer-events-auto px-4 sm:px-5 md:px-7 2xl:px-9 py-1.5 sm:py-2 2xl:py-3",
-          menuOpen ? "rounded-3xl" : "rounded-full",
+          "w-full mx-auto bg-white/85 backdrop-blur-xl backdrop-saturate-150 border border-white/60 transition-[background-color,box-shadow,border-radius] duration-300 ease-out pointer-events-auto px-4 sm:px-5 md:px-7 2xl:px-9 py-1.5 sm:py-2 2xl:py-3",
+          menuOpen ? "rounded-[24px]" : "rounded-[29px] lg:rounded-full",
           scrolled ? "shadow-[0_10px_40px_-12px_rgba(22,50,60,0.25)] bg-white/92" : "shadow-[0_4px_24px_-8px_rgba(22,50,60,0.18)]"
         )}
       >
