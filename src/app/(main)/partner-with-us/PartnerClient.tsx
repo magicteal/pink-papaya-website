@@ -270,7 +270,7 @@ export default function PartnerClient({
                 transition={{ duration: 0.8, delay: idx * 0.1, ease: EASE }}
                 className="flex flex-col items-center justify-center px-2 gap-2 text-center"
               >
-                <span className="inline-flex items-center justify-center gap-1.5 font-display text-[clamp(2.4rem,5vw,4rem)] leading-none text-[var(--color-ink)]">
+                <span className="inline-flex items-center justify-center gap-1.5 font-display lining-nums tabular-nums text-[clamp(2.4rem,5vw,4rem)] leading-none text-[var(--color-ink)]">
                   <CountUp value={stat.value} />
                   {stat.hasStar && (
                     <Star className="w-6 h-6 md:w-7 md:h-7 fill-[var(--color-papaya)] text-[var(--color-papaya)] shrink-0" />

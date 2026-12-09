@@ -57,7 +57,7 @@ export default function OriginSection({ content }: { content?: Record<string, st
                   className="absolute left-0 top-0 h-px w-full origin-left bg-[var(--color-line)]"
                 />
                 <div className="flex items-baseline gap-3 mb-2.5 sm:mb-4">
-                  <span className="font-display text-[1.75rem] sm:text-[2.4rem] leading-none text-[var(--color-papaya)]">{num}</span>
+                  <span className="font-display lining-nums tabular-nums text-[1.75rem] sm:text-[2.4rem] leading-none text-[var(--color-papaya)]">{num}</span>
                   <h3 className="font-display text-[20px] sm:text-[22px] text-[var(--color-ink)]">{label}</h3>
                 </div>
                 <p className="pp-lead !text-[15.5px]">{item.body}</p>

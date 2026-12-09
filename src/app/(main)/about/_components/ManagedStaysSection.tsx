@@ -128,7 +128,7 @@ export default function ManagedStaysSection({ content }: { content?: Record<stri
           <Tile className="lg:col-span-5 bg-white border border-[var(--color-line)]/70">
             <div className="flex h-full flex-col p-6 sm:p-9">
               <div className="flex items-start justify-between gap-4">
-                <p className="font-display leading-none text-[var(--color-papaya)] text-[clamp(3.6rem,6vw,5.2rem)]">
+                <p className="font-display lining-nums tabular-nums leading-none text-[var(--color-papaya)] text-[clamp(3.6rem,6vw,5.2rem)]">
                   <CountUp value={c.tile3Figure} />
                 </p>
                 <ShieldCheck className="h-6 w-6 text-[var(--color-papaya)]" strokeWidth={1.5} />
