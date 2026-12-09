@@ -60,6 +60,7 @@ export default function RecommendedStaysCarousel({ stays }: RecommendedStaysCaro
                   amenities={s.amenities}
                   variant="classic"
                   photoSwipe={false}
+                  prefetch={false}
                   className="h-full"
                 />
               </div>

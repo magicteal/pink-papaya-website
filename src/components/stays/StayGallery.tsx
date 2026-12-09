@@ -111,8 +111,8 @@ export default function StayGallery({
   }, [isOpen, nextImage, prevImage]);
 
   const tile = {
-    hidden: { opacity: 0, clipPath: "inset(12% 12% 12% 12% round 24px)" },
-    show: { opacity: 1, clipPath: "inset(0% 0% 0% 0% round 0px)", transition: { duration: 1.1, ease: EASE } },
+    hidden: { opacity: 0.92 },
+    show: { opacity: 1, transition: { duration: 0.35, ease: EASE } },
   };
 
   const variants = {

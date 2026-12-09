@@ -53,7 +53,8 @@ const DEFAULT_STAY_FAQS = [
 
 export default async function StayDetailPage({ params }) {
     const resolvedParams = await params;
-    const [stay, cms] = await Promise.all([getStayById(resolvedParams.id), getCmsSections("stay-detail")]);
+    const [allStays, cms] = await Promise.all([readStays(), getCmsSections("stay-detail")]);
+    const stay = allStays.find((s) => s.id === resolvedParams.id) ?? (await getStayById(resolvedParams.id));
     const copy = cms.sections ?? {};
 
     if (!stay) {
@@ -69,8 +70,28 @@ export default async function StayDetailPage({ params }) {
         );
     }
 
-    const allStays = await readStays();
-    const otherStays = allStays.filter(s => s.id !== stay.id);
+    // Prioritize stays in the same location/category and cap at 8 lightweight items
+    // so the page doesn't serialize 40+ full property payloads & 200+ images.
+    const sameLocOrCat = [];
+    const restStays = [];
+    for (const s of allStays) {
+        if (s.id === stay.id) continue;
+        if ((stay.location && s.location === stay.location) || (stay.category && s.category === stay.category)) {
+            sameLocOrCat.push(s);
+        } else {
+            restStays.push(s);
+        }
+    }
+    const otherStays = [...sameLocOrCat, ...restStays].slice(0, 8).map((s) => ({
+        id: s.id,
+        title: s.title,
+        imageUrl: s.imageUrl,
+        area: s.area,
+        bed: s.bed,
+        guests: s.guests,
+        pricePerNight: s.pricePerNight,
+        location: s.location,
+    }));
     const paragraphs = (stay.aboutContent || stay.description || "").split('\n').filter(Boolean);
     const faqs = stay.faqs?.length ? stay.faqs : DEFAULT_STAY_FAQS;
 

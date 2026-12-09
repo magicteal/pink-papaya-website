@@ -35,6 +35,8 @@ type StayCardProps = {
   variant?: "default" | "classic";
   /** Swipe between photos. Turn off when the card sits in a horizontally swiped row. */
   photoSwipe?: boolean;
+  /** Disable Next.js background RSC prefetching when rendering many cards. */
+  prefetch?: boolean;
 };
 
 export default function StayCard({
@@ -51,6 +53,7 @@ export default function StayCard({
   badge,
   variant = "default",
   photoSwipe = true,
+  prefetch,
 }: StayCardProps) {
   const allCandidateImages = [imageUrl, ...(images ?? [])].filter(
     (s) => typeof s === "string" && s.trim() !== ""
@@ -59,10 +62,10 @@ export default function StayCard({
     (item, index) => allCandidateImages.indexOf(item) === index
   );
   const displayImages = validImages.length > 0 ? validImages : [DEFAULT_PLACEHOLDER];
-  const showCarousel = displayImages.length > 1;
+  const showCarousel = photoSwipe && displayImages.length > 1;
 
   const CardWrapper = href ? Link : "div";
-  const cardWrapperProps = href ? { href } : {};
+  const cardWrapperProps = href ? { href, ...(prefetch === false ? { prefetch: false } : {}) } : {};
 
   const defaultBadge =
     badge ||
@@ -119,6 +122,7 @@ export default function StayCard({
                   src={displayImages[0]}
                   alt={title?.trim() || "Pink Papaya Stay"}
                   fill
+                  loading="lazy"
                   unoptimized={isPreOptimizedMedia(displayImages[0])}
                   sizes="(max-width: 768px) 100vw, 33vw"
                   className={classicImg}
