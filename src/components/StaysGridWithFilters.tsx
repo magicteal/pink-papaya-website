@@ -377,7 +377,7 @@ export default function StaysGridWithFilters({ stays, locations, propertyTypes, 
           )}
         </div>
 
-        <motion.div layout className="grid grid-cols-2 gap-x-3 gap-y-4 sm:gap-5 lg:gap-7">
+        <motion.div layout className="grid grid-cols-2 xl:grid-cols-3 gap-x-3 gap-y-4 sm:gap-5 xl:gap-6">
           <AnimatePresence mode="popLayout">
             {filteredStays.length > 0 ? (
               filteredStays.slice(0, visibleCount).map((s, i) => (
