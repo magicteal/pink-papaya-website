@@ -8,7 +8,7 @@ import { SlidersHorizontal, X, SearchX } from "lucide-react";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 import StayCard from "./StayCard";
-import FilterBar from "./FilterBar";
+import FilterBar, { BHK_MAX } from "./FilterBar";
 
 type Stay = {
   id: string;
@@ -19,6 +19,8 @@ type Stay = {
   guests: string;
   category?: string;
   categories?: string[];
+  /** Older records name their collections here (e.g. "Walk to the Beach"). */
+  collections?: string[];
   propertyType?: string;
   description?: string;
   pricePerNight?: string;
@@ -39,8 +41,31 @@ type Props = {
 };
 
 function parseBedrooms(bed: string): number {
-  const m = bed.match(/\d+/);
+  const m = (bed || "").match(/\d+/);
   return m ? parseInt(m[0], 10) : 1;
+}
+
+const norm = (v: string) => v.toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, " ").trim();
+
+/** Older collection names that no longer match a collection title exactly. */
+const COLLECTION_ALIASES: Record<string, string> = {
+  "romantic luxury escapes": "romantic-jacuzzi-escapes",
+  "luxury villas": "luxury-villas",
+  "luxury homes": "luxury-villas",
+};
+
+/** Collection ids a stay belongs to, from its ids and its older collection names. */
+function stayCollectionIds(s: Stay, collections: Collection[]): string[] {
+  const ids = new Set<string>(s.categories?.length ? s.categories : s.category ? [s.category] : []);
+  for (const name of s.collections ?? []) {
+    const n = norm(name);
+    const match = collections.find((c) => norm(c.name) === n || norm(c.id) === n);
+    const id = match?.id || COLLECTION_ALIASES[n];
+    if (id) ids.add(id);
+  }
+  // Every villa belongs in Luxury Villas, even when nobody tagged it.
+  if (/villa/i.test(s.propertyType || "")) ids.add("luxury-villas");
+  return [...ids];
 }
 
 export default function StaysGridWithFilters({ stays, locations, propertyTypes, collections }: Props) {
@@ -52,7 +77,17 @@ export default function StaysGridWithFilters({ stays, locations, propertyTypes, 
   const [visibleCount, setVisibleCount] = useState(PAGE);
 
   const selectedPropertyType = searchParams.get("type") || "";
-  const selectedBedrooms = parseInt(searchParams.get("bedrooms") || "1", 10);
+  // Older links use ?bedrooms=N (N or more); the filter now uses ?bhk=1,2 (5 = 5 or more).
+  const minBedrooms = parseInt(searchParams.get("bedrooms") || "1", 10);
+  const bhkParam = searchParams.get("bhk") || "";
+  const selectedBhk = useMemo(
+    () =>
+      bhkParam
+        .split(",")
+        .map((v) => parseInt(v, 10))
+        .filter((n) => n >= 1 && n <= BHK_MAX),
+    [bhkParam]
+  );
   const locsParam = searchParams.get("locs") || "";
   const colsParam = searchParams.get("cols") || "";
   const guestsParam = searchParams.get("guests") || "";
@@ -85,8 +120,8 @@ export default function StaysGridWithFilters({ stays, locations, propertyTypes, 
     updateParam({ type: id });
   };
 
-  const handleBedrooms = (val: number) => {
-    updateParam({ bedrooms: val > 1 ? String(val) : "" });
+  const handleBhk = (vals: number[]) => {
+    updateParam({ bhk: vals.join(","), bedrooms: "" });
   };
 
   const handleLocations = (ids: string[]) => {
@@ -121,8 +156,13 @@ export default function StaysGridWithFilters({ stays, locations, propertyTypes, 
     }
 
     // 2. Number of Bedrooms filter
-    if (selectedBedrooms > 1) {
-      filtered = filtered.filter((s) => parseBedrooms(s.bed) >= selectedBedrooms);
+    if (selectedBhk.length > 0) {
+      filtered = filtered.filter((s) => {
+        const n = parseBedrooms(s.bed);
+        return selectedBhk.some((b) => (b === BHK_MAX ? n >= BHK_MAX : n === b));
+      });
+    } else if (minBedrooms > 1) {
+      filtered = filtered.filter((s) => parseBedrooms(s.bed) >= minBedrooms);
     }
 
     // 3. Guests filter
@@ -184,28 +224,29 @@ export default function StaysGridWithFilters({ stays, locations, propertyTypes, 
 
     // 5. Collection filter
     if (selectedCollections.length > 0) {
-      filtered = filtered.filter((s) => {
-        const cats = s.categories?.length ? s.categories : s.category ? [s.category] : [];
-        return cats.some((c) => selectedCollections.includes(c));
-      });
+      filtered = filtered.filter((s) =>
+        stayCollectionIds(s, collections).some((c) => selectedCollections.includes(c))
+      );
     }
 
     return filtered;
   }, [
     stays,
     selectedPropertyType,
-    selectedBedrooms,
+    selectedBhk,
+    minBedrooms,
     guestsParam,
     selectedLocations,
     selectedCollections,
     locations,
+    collections,
   ]);
 
   const activeFilterCount = [
     selectedPropertyType &&
       selectedPropertyType !== "all-homes" &&
       selectedPropertyType.toLowerCase() !== "all homes",
-    selectedBedrooms > 1,
+    selectedBhk.length > 0 || minBedrooms > 1,
     guestsParam && guestsParam !== "Add guests" && guestsParam !== "all",
     selectedLocations.length > 0 &&
       !selectedLocations.some((l) => l.toLowerCase() === "all locations"),
@@ -246,11 +287,11 @@ export default function StaysGridWithFilters({ stays, locations, propertyTypes, 
       locations={locations}
       collections={collections}
       selectedPropertyType={selectedPropertyType}
-      selectedBedrooms={selectedBedrooms}
+      selectedBhk={selectedBhk}
       selectedLocations={selectedLocations}
       selectedCollections={selectedCollections}
       onPropertyTypeChange={handlePropertyType}
-      onBedroomsChange={handleBedrooms}
+      onBhkChange={handleBhk}
       onLocationsChange={handleLocations}
       onCollectionsChange={handleCollections}
       onClearFilters={handleClearFilters}

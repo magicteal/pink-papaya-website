@@ -15,7 +15,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { Heart, PawPrint, MapPin, ArrowUpRight } from "lucide-react";
 import { SpecIcon } from "@/lib/stayIcons";
-import { isPreOptimizedMedia } from "@/lib/media-url";
+import { isPreOptimizedMedia, sizedMediaUrl } from "@/lib/media-url";
 import { DEFAULT_PLACEHOLDER } from "@/utils/image";
 
 type StayCardProps = {
@@ -102,10 +102,10 @@ export default function StayCard({
                     {displayImages.slice(0, 5).map((src, idx) => (
                       <CarouselItem key={idx} className="!pl-0 relative aspect-[16/10] w-full h-full overflow-hidden">
                         <Image
-                          src={src}
+                          src={sizedMediaUrl(src, 960)}
                           alt={title?.trim() || "Pink Papaya Stay"}
                           fill
-                          loading={idx === 0 ? "eager" : "lazy"}
+                          loading="lazy"
                           unoptimized={isPreOptimizedMedia(src)}
                           sizes="(max-width: 768px) 100vw, 33vw"
                           className={classicImg}
@@ -119,7 +119,7 @@ export default function StayCard({
                 </Carousel>
               ) : (
                 <Image
-                  src={displayImages[0]}
+                  src={sizedMediaUrl(displayImages[0], 960)}
                   alt={title?.trim() || "Pink Papaya Stay"}
                   fill
                   loading="lazy"
@@ -195,10 +195,10 @@ export default function StayCard({
                 {displayImages.slice(0, 5).map((src, idx) => (
                   <CarouselItem key={idx} className="!pl-0 relative aspect-[5/4] sm:aspect-[4/3] w-full h-full overflow-hidden">
                     <Image
-                      src={src}
+                      src={sizedMediaUrl(src, 720)}
                       alt={title?.trim() || "Pink Papaya Stay"}
                       fill
-                      loading={idx === 0 ? "eager" : "lazy"}
+                      loading="lazy"
                       unoptimized={isPreOptimizedMedia(src)}
                       sizes="(max-width: 640px) 50vw, (max-width: 1200px) 50vw, 33vw"
                       className={imgClass}
@@ -212,7 +212,7 @@ export default function StayCard({
             </Carousel>
           ) : (
             <Image
-              src={displayImages[0]}
+              src={sizedMediaUrl(displayImages[0], 720)}
               alt={title?.trim() || "Pink Papaya Stay"}
               fill
               unoptimized={isPreOptimizedMedia(displayImages[0])}

@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { isPreOptimizedMedia } from "@/lib/media-url";
+import { isPreOptimizedMedia, sizedMediaUrl } from "@/lib/media-url";
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, Images, X, MapPin, Download } from "lucide-react";
@@ -200,7 +200,7 @@ export default function StayGallery({
                   className="relative w-full h-full flex items-center justify-center"
                 >
                   <Image
-                    src={galleryImages[activeIdx]}
+                    src={sizedMediaUrl(galleryImages[activeIdx], 1440)}
                     alt={`${title} - Photo ${activeIdx + 1}`}
                     fill
                     className="object-contain max-h-[78vh] rounded-2xl"
@@ -247,7 +247,7 @@ export default function StayGallery({
                   }`}
                 >
                   <Image
-                    src={img}
+                    src={sizedMediaUrl(img, 240)}
                     alt={`Thumbnail ${i + 1}`}
                     fill
                     className="object-cover"
@@ -296,7 +296,7 @@ export default function StayGallery({
             className="md:col-span-2 relative h-full w-full rounded-[24px] overflow-hidden cursor-pointer group bg-[var(--color-sand)]"
           >
             <Image
-              src={gridImages[0]}
+              src={sizedMediaUrl(gridImages[0], 1200)}
               alt={`${title} - Photo 1`}
               fill
               priority
@@ -321,7 +321,7 @@ export default function StayGallery({
                   className="relative h-full w-full min-h-0 rounded-[20px] overflow-hidden cursor-pointer group bg-[var(--color-sand)]"
                 >
                   <Image
-                    src={imgSrc}
+                    src={sizedMediaUrl(imgSrc, 720)}
                     alt={`${title} - Photo ${idx + 1}`}
                     fill
                     className="object-cover transition-transform duration-[1.4s] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.06]"
@@ -376,7 +376,7 @@ export default function StayGallery({
                 className="absolute inset-0"
               >
                 <Image
-                  src={galleryImages[mobileIdx] || galleryImages[0]}
+                  src={sizedMediaUrl(galleryImages[mobileIdx] || galleryImages[0], 1200)}
                   alt={`${title} - Photo ${mobileIdx + 1}`}
                   fill
                   priority={mobileIdx === 0}
@@ -421,7 +421,7 @@ export default function StayGallery({
                       on ? "ring-2 ring-[var(--color-papaya)] ring-offset-1" : "opacity-80"
                     }`}
                   >
-                    <Image src={src} alt="" fill sizes="16vw" className="object-cover" unoptimized={isPreOptimizedMedia(src)} />
+                    <Image src={sizedMediaUrl(src, 240)} alt="" fill sizes="16vw" className="object-cover" unoptimized={isPreOptimizedMedia(src)} />
                     {isMore && (
                       <span className="absolute inset-0 flex items-center justify-center bg-[rgba(14,35,43,0.55)] font-sans text-[12px] font-semibold text-white">
                         +{galleryImages.length - thumbs.length + 1}

@@ -3,6 +3,16 @@ import AdminPageHeader from "@/components/admin/AdminPageHeader";
 
 const sections = [
   {
+    href: "/admin/leads",
+    title: "Leads",
+    description: "Enquiries from the contact, partner, interior and brochure forms.",
+    icon: (
+      <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.6}>
+        <path strokeLinecap="round" strokeLinejoin="round" d="M20 13V7a2 2 0 00-2-2H6a2 2 0 00-2 2v6m16 0v4a2 2 0 01-2 2H6a2 2 0 01-2-2v-4m16 0h-3.5a1 1 0 00-.9.55l-.7 1.4a1 1 0 01-.9.55h-4a1 1 0 01-.9-.55l-.7-1.4a1 1 0 00-.9-.55H4" />
+      </svg>
+    ),
+  },
+  {
     href: "/admin/stays",
     title: "Stays",
     description: "Add, edit, or remove stay listings.",

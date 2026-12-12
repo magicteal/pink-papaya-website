@@ -76,6 +76,8 @@ export default async function StayDetailPage({ params }) {
     const restStays = [];
     for (const s of allStays) {
         if (s.id === stay.id) continue;
+        // Leave out listings that only have a stock photo (test entries).
+        if (!s.imageUrl || String(s.imageUrl).includes("unsplash.com")) continue;
         if ((stay.location && s.location === stay.location) || (stay.category && s.category === stay.category)) {
             sameLocOrCat.push(s);
         } else {

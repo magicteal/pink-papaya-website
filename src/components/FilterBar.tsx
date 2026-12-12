@@ -1,22 +1,27 @@
 "use client";
 
-import { SlidersHorizontal, Plus, Minus, Check, X } from "lucide-react";
+import { SlidersHorizontal, Check, X } from "lucide-react";
 import { cn } from "@/utils/utils";
 
 type PropertyType = { id: string; name: string };
 type Location = { id: string; name: string };
 type Collection = { id: string; name: string };
 
+/** Bedroom choices shown as chips; the last one means that many or more. */
+export const BHK_MAX = 5;
+const BHK_OPTIONS = [1, 2, 3, 4, BHK_MAX];
+
 type FilterBarProps = {
   propertyTypes: PropertyType[];
   locations: Location[];
   collections: Collection[];
   selectedPropertyType: string;
-  selectedBedrooms: number;
+  /** Selected bedroom counts (BHK); 5 means 5 or more. */
+  selectedBhk: number[];
   selectedLocations: string[];
   selectedCollections: string[];
   onPropertyTypeChange: (id: string) => void;
-  onBedroomsChange: (val: number) => void;
+  onBhkChange: (vals: number[]) => void;
   onLocationsChange: (ids: string[]) => void;
   onCollectionsChange: (ids: string[]) => void;
   onClearFilters: () => void;
@@ -32,11 +37,11 @@ export default function FilterBar({
   locations,
   collections,
   selectedPropertyType,
-  selectedBedrooms,
+  selectedBhk,
   selectedLocations,
   selectedCollections,
   onPropertyTypeChange,
-  onBedroomsChange,
+  onBhkChange,
   onLocationsChange,
   onCollectionsChange,
   onClearFilters,
@@ -45,7 +50,7 @@ export default function FilterBar({
 }: FilterBarProps) {
   const hasActive =
     (selectedPropertyType && selectedPropertyType !== "all-homes") ||
-    selectedBedrooms > 1 ||
+    selectedBhk.length > 0 ||
     selectedLocations.length > 0 ||
     selectedCollections.length > 0;
 
@@ -113,21 +118,27 @@ export default function FilterBar({
         </div>
       </Group>
 
-      <Group label="Bedrooms">
-        <div className="flex items-center justify-between rounded-full border border-[var(--color-line)] p-1.5">
-          <StepBtn
-            label="Decrease bedrooms"
-            disabled={selectedBedrooms <= 1}
-            onClick={() => onBedroomsChange(Math.max(1, selectedBedrooms - 1))}
-          >
-            <Minus className="w-4 h-4" />
-          </StepBtn>
-          <span className="text-[15px] font-medium text-[var(--color-ink)]" aria-live="polite">
-            {selectedBedrooms > 1 ? `${selectedBedrooms}+ bedrooms` : "Any"}
-          </span>
-          <StepBtn label="Increase bedrooms" onClick={() => onBedroomsChange(selectedBedrooms + 1)}>
-            <Plus className="w-4 h-4" />
-          </StepBtn>
+      <Group label="Bedrooms (BHK)">
+        <div className="flex flex-wrap gap-2">
+          <Chip role="checkbox" active={selectedBhk.length === 0} onClick={() => onBhkChange([])}>
+            Any
+          </Chip>
+          {BHK_OPTIONS.map((n) => (
+            <Chip
+              key={n}
+              role="checkbox"
+              active={selectedBhk.includes(n)}
+              onClick={() =>
+                onBhkChange(
+                  selectedBhk.includes(n)
+                    ? selectedBhk.filter((b) => b !== n)
+                    : [...selectedBhk, n].sort((a, b) => a - b)
+                )
+              }
+            >
+              {n === BHK_MAX ? `${n}+ BHK` : `${n} BHK`}
+            </Chip>
+          ))}
         </div>
       </Group>
 
@@ -208,26 +219,3 @@ function Chip({
   );
 }
 
-function StepBtn({
-  label,
-  onClick,
-  disabled,
-  children,
-}: {
-  label: string;
-  onClick: () => void;
-  disabled?: boolean;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      disabled={disabled}
-      onClick={onClick}
-      className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--color-sand)] text-[var(--color-ink)] transition-colors hover:bg-[var(--color-ink)] hover:text-white disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
-    >
-      {children}
-    </button>
-  );
-}

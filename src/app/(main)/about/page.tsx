@@ -7,6 +7,7 @@ import CuratorsSection from "./_components/CuratorsSection";
 import CTASection from "./_components/CTASection";
 import { getCmsSections } from "@/lib/cms/content";
 import { pageMetadata } from "@/lib/seo";
+import { bannerPhotosOrProperties } from "@/lib/propertyPhotos";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +22,8 @@ export async function generateMetadata() {
 
 export default async function AboutPage() {
   const cms = await getCmsSections("about");
+  // The moving photo banner shows real listing photos unless the CMS has its own selection.
+  const cta = { ...cms.cta, photos: await bannerPhotosOrProperties(cms.cta?.photos) };
   return (
     <div className="min-h-screen bg-white">
       <HeroSection content={cms.intro} />
@@ -29,7 +32,7 @@ export default async function AboutPage() {
       <CuratedHomesSection content={cms.curated} />
       <LifecycleSection content={cms.lifecycle} />
       <CuratorsSection content={cms.curators} />
-      <CTASection content={cms.cta} />
+      <CTASection content={cta} />
     </div>
   );
 }
