@@ -97,8 +97,9 @@ phrase, in italic papaya) + optional lead + optional right-aligned action. No ey
 same frame), `components/ui/PageHeader.tsx` for text-led pages (Blog, Contact, policies): sand band,
 blush glow, `pp-display` masked headline.
 
-**Interior pages** — `interior/_components/SplitHero.tsx` (ink panel beside the photo on desktop, copy over the photo on phones),
-a statement whose words ink in on scroll, a bento, and `SwipeGrid.tsx` (swipe row on phones, 7/5 mosaic on desktop).
+**Interior pages** — `interior/_components/InteriorHero.tsx` (white, heading beside a tall photo, exactly one screen; photo on top on phones),
+a statement whose words ink in on scroll, an offset pair of unboxed photo stories, an ink chapter where each principle swaps the photo
+(`PrinciplesSection.tsx`), and `SwipeGrid.tsx` (swipe row on phones, 7/5 mosaic on desktop).
 Tapping a service preselects it in the enquiry form.
 
 **Forms** — `.pp-label` (12px, ink-soft, sentence case) above `.pp-input` (52px, 14px radius, line border,

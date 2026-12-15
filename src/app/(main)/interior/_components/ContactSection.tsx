@@ -4,7 +4,7 @@ import { useEffect, useState, FormEvent } from "react";
 import Image from "next/image";
 import { isPreOptimizedMedia } from "@/lib/media-url";
 import Reveal from "@/components/ui/Reveal";
-import { ArrowRight, Check, ChevronDown } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, Mail, Phone } from "lucide-react";
 import { MaskedHeading } from "@/components/ui/SectionHeading";
 import { SERVICE_EVENT } from "@/lib/interiorText";
 
@@ -12,9 +12,35 @@ const inputBase = "pp-input";
 
 const labelBase = "pp-label";
 
-export default function ContactSection({ c, services }: { c: Record<string, string>; services: string[] }) {
+const SCALES = ["Single room", "Full home", "Villa / Estate", "Commercial"];
+const TIMELINES = ["Within 3 months", "3–6 months", "6+ months", "Flexible"];
+
+/** One-tap choices (radio buttons styled as chips). */
+function Chips({ legend, name, options }: { legend: string; name: string; options: string[] }) {
+  return (
+    <fieldset>
+      <legend className={labelBase}>{legend}</legend>
+      <div className="flex flex-wrap gap-2">
+        {options.map((o) => (
+          <label key={o} className="cursor-pointer">
+            <input type="radio" name={name} value={o} className="peer sr-only" />
+            <span className="flex min-h-11 items-center rounded-full border border-[var(--color-line)] bg-white px-4 font-sans text-[14px] text-[var(--color-ink-soft)] transition-colors duration-300 hover:border-[var(--color-ink)]/40 peer-checked:border-[var(--color-ink)] peer-checked:bg-[var(--color-ink)] peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--color-papaya)]">
+              {o}
+            </span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+export default function ContactSection({ c, services, details }: { c: Record<string, string>; services: string[]; details: Record<string, string> }) {
   const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
   const photo = c.image || "/images/garden-nook.png";
+  const direct = [
+    details.phone && { Icon: Phone, label: details.phone, href: `tel:${details.phone.replace(/[^+\d]/g, "")}` },
+    details.email && { Icon: Mail, label: details.email, href: `mailto:${details.email}` },
+  ].filter((d) => !!d);
   const [service, setService] = useState("");
 
   // Tapping a service above the form selects it here.
@@ -55,8 +81,8 @@ export default function ContactSection({ c, services }: { c: Record<string, stri
     <section id="enquire" className="bg-white pp-section">
       <div className="pp-container">
         <Reveal y={36} duration={1}>
-          <div className="grid grid-cols-1 lg:grid-cols-12 overflow-hidden rounded-[24px] sm:rounded-[32px] border border-[var(--color-line)]/70 bg-[var(--color-sand)]">
-            <div className="relative isolate overflow-hidden lg:col-span-5 flex flex-col justify-between gap-6 lg:gap-16 bg-[var(--color-ink)] p-6 py-8 sm:p-10 lg:p-12 xl:p-14">
+          <div className="grid grid-cols-1 lg:grid-cols-12 rounded-[28px] sm:rounded-[36px] bg-[var(--color-sand)] p-2.5 sm:p-4">
+            <div className="relative isolate overflow-hidden lg:col-span-5 flex min-h-[320px] flex-col justify-between gap-8 lg:gap-16 rounded-[20px] sm:rounded-[24px] bg-[var(--color-ink)] p-6 sm:p-10 xl:p-12">
               <Image
                 src={photo}
                 alt=""
@@ -67,16 +93,33 @@ export default function ContactSection({ c, services }: { c: Record<string, stri
               />
               <div
                 aria-hidden
-                className="absolute inset-0 -z-10 bg-gradient-to-b from-[rgba(14,35,43,0.92)] via-[rgba(14,35,43,0.55)] to-[rgba(14,35,43,0.9)]"
+                className="absolute inset-0 -z-10 bg-gradient-to-b from-[rgba(14,35,43,0.85)] via-[rgba(14,35,43,0.35)] to-[rgba(14,35,43,0.92)]"
               />
               <div>
-                <MaskedHeading text={c.heading || "*Contact*"} onDark className="pp-h2 !text-white" />
+                <MaskedHeading text={c.heading || "*Contact*"} onDark className="pp-h2 !text-white !text-[clamp(2.4rem,4.4vw,4rem)]" />
                 <p className="mt-4 sm:mt-6 max-w-[400px] font-sans text-[16px] lg:text-[17px] leading-relaxed text-white/80">{c.description}</p>
               </div>
-              {c.tagline && <p className="font-display italic text-[20px] lg:text-[24px] leading-snug text-[#F2C3AE]">{c.tagline}</p>}
+              <div>
+                {c.tagline && <p className="font-display italic text-[20px] lg:text-[24px] leading-snug text-[#F2C3AE]">{c.tagline}</p>}
+                {direct.length > 0 && (
+                  <ul className="mt-4 lg:mt-6 border-t border-white/20 pt-2 lg:pt-4">
+                    {direct.map(({ Icon, label, href }) => (
+                      <li key={href}>
+                        <a
+                          href={href}
+                          className="inline-flex min-h-11 max-w-full items-center gap-3 font-sans text-[15px] text-white/90 transition-colors duration-300 hover:text-[#F2C3AE]"
+                        >
+                          <Icon className="h-4 w-4 shrink-0" strokeWidth={1.6} />
+                          <span className="min-w-0 break-words">{label}</span>
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
             </div>
 
-            <div className="lg:col-span-7 p-5 py-7 sm:p-10 xl:p-14">
+            <div className="lg:col-span-7 p-3.5 pt-7 pb-4 sm:p-8 xl:p-12">
               {status === "success" ? (
                 <div role="status" className="flex h-full min-h-[320px] flex-col items-center justify-center text-center">
                   <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[var(--color-blush)] text-[var(--color-papaya)]">
@@ -115,32 +158,7 @@ export default function ContactSection({ c, services }: { c: Record<string, stri
                   </div>
                 </div>
 
-                {/* Row 3 — Project Scale + Timeline */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                  <div>
-                    <label htmlFor="ic-scale" className={labelBase}>Project Scale</label>
-                    <div className="relative">
-                      <select
-                        id="ic-scale" name="scale"
-                        defaultValue=""
-                        className={`${inputBase} appearance-none pr-10 cursor-pointer`}
-                      >
-                        <option value="" disabled>Select scale...</option>
-                        <option value="single-room">Single Room</option>
-                        <option value="full-home">Full Home</option>
-                        <option value="villa">Villa / Estate</option>
-                        <option value="commercial">Commercial</option>
-                      </select>
-                      <ChevronDown size={16} className="absolute right-4 top-1/2 -translate-y-1/2 text-[var(--color-muted)] pointer-events-none" />
-                    </div>
-                  </div>
-                  <div>
-                    <label htmlFor="ic-timeline" className={labelBase}>Timeline</label>
-                    <input type="text" id="ic-timeline" name="timeline" placeholder="e.g. 3–6 months" className={inputBase} />
-                  </div>
-                </div>
-
-                {/* Row 4 — Service Required */}
+                {/* Row 3 — Service Required */}
                 <div>
                   <label htmlFor="ic-service" className={labelBase}>Service Required</label>
                     <div className="relative">
@@ -159,12 +177,16 @@ export default function ContactSection({ c, services }: { c: Record<string, stri
                   </div>
                 </div>
 
+                {/* Row 4 — Scale + Timeline */}
+                <Chips legend="Project Scale" name="scale" options={SCALES} />
+                <Chips legend="Timeline" name="timeline" options={TIMELINES} />
+
                 {/* Row 5 — Project Details */}
                 <div>
                   <label htmlFor="ic-details" className={labelBase}>Project Details</label>
                     <textarea
                     id="ic-details" name="details"
-                    rows={5}
+                    rows={4}
                     className={inputBase}
                   />
                 </div>

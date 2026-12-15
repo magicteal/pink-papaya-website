@@ -658,8 +658,14 @@ export const cmsPageConfigs: CmsPageConfig[] = [
             "Interiors designed to endure, not impress.",
           ]),
           area("card2Closing", "Card 2 Closing Line", "The result is a home that feels quiet, grounded, and complete."),
-          image("photo1", "Large Photo", "/images/sunset-suite.png"),
-          image("photo2", "Small Photo", "/images/garden-nook.png"),
+          image("photo1", "Photo above \"Slower Way of Living\"", "/images/casa-sukriti.jpg"),
+          image("photo2", "Photo above Card 1", "/images/about-curated-home.jpg"),
+          gallery(
+            "principlePhotos",
+            "\"What Defines Our Work\" Photos",
+            ["/images/partner-hero.jpg", "/images/the-fieldhouse.jpg", "/images/la-amore.jpg", "/images/sempre.jpg"],
+            "One photo per line of the Card 2 List, in the same order."
+          ),
         ],
       },
       {

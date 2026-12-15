@@ -31,38 +31,40 @@ function toSentences(title: string) {
 }
 
 /**
- * Framed hero for the interior pages. Desktop: copy on an ink panel beside the photo, so
- * square project photos stay sharp. Phones and tablets: copy over the full-frame photo.
+ * Hero for the interior pages: heading on white beside a tall rounded photo, always exactly one
+ * screen tall. On phones and tablets the photo sits on top and takes whatever height the copy leaves.
  */
-export default function SplitHero({
+export default function InteriorHero({
   title,
   image,
   imageAlt,
-  above,
+  onPhoto,
   children,
 }: {
   title: string;
   image: string;
   imageAlt: string;
-  /** Small content above the heading (back link). */
-  above?: React.ReactNode;
+  /** Small control pinned to the photo's top-left corner (back link). */
+  onPhoto?: React.ReactNode;
   children?: React.ReactNode;
 }) {
-  const ref = useRef<HTMLDivElement>(null);
+  const ref = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
-  const imgY = useTransform(scrollYProgress, [0, 1], ["0%", "10%"]);
+  const imgY = useTransform(scrollYProgress, [0, 1], ["0%", "8%"]);
   const sentences = toSentences(title);
 
   return (
-    <section className="bg-white pt-[88px] sm:pt-[100px] lg:pt-[112px] px-3 sm:px-5 lg:px-7 pb-3 sm:pb-5 lg:pb-7 lg:h-[100dvh] lg:min-h-[700px] lg:max-h-[1100px] lg:flex lg:flex-col">
-      <motion.div
-        ref={ref}
-        initial={{ clipPath: "inset(4% 3% 4% 3% round 40px)" }}
-        animate={{ clipPath: "inset(0% 0% 0% 0% round 28px)" }}
-        transition={{ duration: 1.4, ease: EASE }}
-        className="relative flex min-h-[calc(100svh-112px)] sm:min-h-[680px] lg:min-h-0 lg:flex-1 overflow-hidden rounded-[24px] sm:rounded-[32px] bg-[var(--color-ink)]"
-      >
-        <div className="absolute inset-0 lg:left-1/2 overflow-hidden bg-[var(--color-ink-deep)]">
+    <section
+      ref={ref}
+      className="flex min-h-[100svh] flex-col bg-white pt-[88px] pb-5 max-sm:[@media(max-height:600px)]:pt-[80px] max-sm:[@media(max-height:600px)]:pb-3 sm:pt-[100px] sm:pb-8 lg:h-[100dvh] lg:min-h-[560px] lg:max-h-[1200px] lg:pt-[112px] lg:pb-7"
+    >
+      <div className="pp-container flex flex-1 flex-col gap-5 max-sm:[@media(max-height:600px)]:gap-3 sm:gap-8 lg:min-h-0 lg:grid lg:grid-cols-2 lg:gap-[clamp(2.5rem,4.5vw,5rem)]">
+        <motion.div
+          initial={{ clipPath: "inset(10% 10% 10% 10% round 32px)", opacity: 0.3 }}
+          animate={{ clipPath: "inset(0% 0% 0% 0% round 28px)", opacity: 1 }}
+          transition={{ duration: 1.4, ease: EASE }}
+          className="relative min-h-[130px] max-sm:[@media(max-height:600px)]:min-h-[96px] flex-1 overflow-hidden rounded-[24px] sm:rounded-[28px] bg-[var(--color-sand)] lg:order-2 lg:min-h-0"
+        >
           <motion.div style={{ y: imgY }} className="absolute inset-[-2%_0_-8%_0]">
             <div className="absolute inset-0 pp-kenburns">
               <Image
@@ -71,30 +73,24 @@ export default function SplitHero({
                 fill
                 priority
                 quality={85}
-                sizes="(max-width: 1024px) 100vw, 50vw"
+                sizes="(max-width: 1024px) 92vw, 45vw"
                 unoptimized={isPreOptimizedMedia(image)}
-                className="object-cover"
+                className="object-cover object-[center_65%]"
               />
             </div>
           </motion.div>
-          <div
-            aria-hidden
-            className="absolute inset-0 lg:hidden"
-            style={{
-              background:
-                "linear-gradient(180deg, rgba(14,35,43,0.3) 0%, rgba(14,35,43,0.2) 22%, rgba(14,35,43,0.74) 52%, rgba(14,35,43,0.94) 100%)",
-            }}
-          />
-        </div>
+          {onPhoto && <div className="absolute left-3 top-3 sm:left-5 sm:top-5">{onPhoto}</div>}
+        </motion.div>
 
-        <div className="relative z-10 flex w-full flex-col justify-end lg:justify-center lg:w-1/2 px-6 pt-6 pb-[68px] sm:px-12 sm:pt-10 sm:pb-20 lg:py-10 lg:px-[clamp(2.5rem,4.5vw,5.5rem)]">
-          {above}
+        <div className="flex flex-col lg:min-h-0 lg:justify-center">
           <h1
             aria-label={title.replace(/\*/g, "")}
             className={cn(
-              "pp-display pp-on-dark !text-white !leading-[1.1] lg:!text-[clamp(2rem,3.25vw,3.75rem)]",
-              // Several sentences: sized so each one keeps to a single line on phones.
-              sentences.length > 1 ? "!text-[clamp(1.4rem,7.1vw,3.2rem)]" : "!text-[clamp(2.3rem,10vw,3.6rem)]"
+              "pp-display !leading-[1.1]",
+              // Several sentences: sized so each keeps to one line. Also capped by screen height on desktop.
+              sentences.length > 1
+                ? "!text-[clamp(1.4rem,7.6vw,3.4rem)] lg:!text-[clamp(1.9rem,min(3.7vw,7.2vh),3.9rem)]"
+                : "!text-[clamp(2.2rem,9.5vw,3.8rem)] lg:!text-[clamp(2.4rem,min(4.8vw,9vh),4.6rem)]"
             )}
           >
             {sentences.map((parts, i) => (
@@ -103,7 +99,7 @@ export default function SplitHero({
                   className="block"
                   initial={{ y: "115%" }}
                   animate={{ y: "0%" }}
-                  transition={{ duration: 1, delay: 0.45 + i * 0.12, ease: EASE }}
+                  transition={{ duration: 1, delay: 0.25 + i * 0.12, ease: EASE }}
                 >
                   {parts.map((p, j) => (p.accent ? <em key={j}>{p.text}</em> : <span key={j}>{p.text}</span>))}
                 </motion.span>
@@ -113,12 +109,12 @@ export default function SplitHero({
           <motion.div
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.9, delay: 1, ease: EASE }}
+            transition={{ duration: 0.9, delay: 0.8, ease: EASE }}
           >
             {children}
           </motion.div>
         </div>
-      </motion.div>
+      </div>
     </section>
   );
 }

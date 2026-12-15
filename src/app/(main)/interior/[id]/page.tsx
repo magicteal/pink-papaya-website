@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import Reveal from "@/components/ui/Reveal";
 import { MaskedHeading } from "@/components/ui/SectionHeading";
-import SplitHero from "../_components/SplitHero";
+import InteriorHero from "../_components/InteriorHero";
 import SwipeGrid from "../_components/SwipeGrid";
 import ProjectCard from "../_components/ProjectCard";
 import ProjectPhoto from "../_components/ProjectPhoto";
@@ -69,29 +69,29 @@ export default async function InteriorDetailPage(props: { params: Promise<{ id: 
           { name: project.title, path: `/interior/${project.id}` },
         ])}
       />
-      <SplitHero
+      <InteriorHero
         title={title}
         image={project.imageUrl || fallback}
         imageAlt={title}
-        above={
+        onPhoto={
           <Link
             href="/interior#projects"
-            className="mb-auto lg:mb-10 inline-flex min-h-11 items-center gap-2 self-start rounded-full border border-white/25 bg-white/10 px-4 font-sans text-[14px] text-white backdrop-blur transition-colors duration-300 hover:bg-white hover:text-[var(--color-ink)]"
+            className="inline-flex min-h-11 items-center gap-2 rounded-full bg-white/95 px-4 font-sans text-[14px] text-[var(--color-ink)] transition-colors duration-300 hover:bg-[var(--color-ink)] hover:text-white"
           >
             <ArrowLeft className="h-4 w-4" /> All projects
           </Link>
         }
       >
         {project.tagline && (
-          <p className="mt-2 lg:mt-4 font-display italic text-[clamp(1.2rem,1.9vw,1.7rem)] leading-snug text-[#F2C3AE]">{project.tagline}</p>
+          <p className="mt-2 lg:mt-4 font-display italic text-[clamp(1.2rem,1.9vw,1.7rem)] leading-snug text-[var(--color-papaya)]">{project.tagline}</p>
         )}
         {project.description && (
-          <p className="mt-4 lg:mt-6 max-w-[460px] font-sans text-[15px] sm:text-base lg:text-[17px] leading-relaxed text-white/80">
+          <p className="mt-4 lg:mt-6 max-w-[460px] font-sans text-[15px] sm:text-base lg:text-[17px] leading-relaxed text-[var(--color-ink-soft)]">
             {project.description}
           </p>
         )}
-        {project.badge && <p className="mt-5 lg:mt-8 font-sans text-[14px] text-white/65">{calmCase(project.badge)}</p>}
-      </SplitHero>
+        {project.badge && <p className="mt-5 lg:mt-8 font-sans text-[14px] text-[var(--color-muted)]">{calmCase(project.badge)}</p>}
+      </InteriorHero>
 
       {story.length ? (
         <section className="bg-white pp-section">
