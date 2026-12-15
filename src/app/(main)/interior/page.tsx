@@ -21,13 +21,15 @@ export async function generateMetadata() {
 export default async function InteriorPage() {
   const [projects, cms] = await Promise.all([readInteriorProjects(), getCmsSections("interior")]);
 
+  const services = [1, 2, 3, 4, 5, 6].map((n) => (cms.services[`service${n}`] ?? "").trim()).filter(Boolean);
+
   return (
     <div className="min-h-screen bg-white">
-      <HeroSection c={cms.hero} />
-      <AboutSection c={cms.about} />
+      <HeroSection c={cms.hero} hasProjects={projects.length > 0} />
+      <AboutSection c={cms.about} hero={cms.hero} />
       <ProjectsSection projects={projects} c={cms.projects} />
       <ServicesSection c={cms.services} />
-      <ContactSection c={cms.contact} />
+      <ContactSection c={cms.contact} services={services} />
     </div>
   );
 }

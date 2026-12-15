@@ -5,6 +5,11 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import Reveal from "@/components/ui/Reveal";
 import { MaskedHeading } from "@/components/ui/SectionHeading";
+import SplitHero from "../_components/SplitHero";
+import SwipeGrid from "../_components/SwipeGrid";
+import ProjectCard from "../_components/ProjectCard";
+import ProjectPhoto from "../_components/ProjectPhoto";
+import { calmCase } from "@/lib/interiorText";
 import CtaBanner from "@/components/ui/CtaBanner";
 import { bannerPhotos } from "@/lib/cms/bannerPhotos";
 import { getCmsSections } from "@/lib/cms/content";
@@ -31,7 +36,11 @@ export async function generateMetadata(props: { params: Promise<{ id: string }> 
 
 export default async function InteriorDetailPage(props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
-  const [project, cms] = await Promise.all([getInteriorProjectById(params.id), getCmsSections("interior")]);
+  const [project, projects, cms] = await Promise.all([
+    getInteriorProjectById(params.id),
+    readInteriorProjects(),
+    getCmsSections("interior"),
+  ]);
   const cta = cms.project_cta;
   if (!project) {
     return (
@@ -45,7 +54,11 @@ export default async function InteriorDetailPage(props: { params: Promise<{ id: 
   }
 
   const fallback = "/images/coastal-calm.png";
-  const title = project.headline || project.title;
+  const title = calmCase(project.headline) || project.title;
+  const story = [project.longDescription ?? []].flat().filter(Boolean);
+  const photos = (project.photos ?? []).filter(Boolean).slice(0, 6);
+  const beforeAfter = (project.beforeAfter ?? []).filter(Boolean).slice(0, 2);
+  const others = projects.filter((p) => p.id !== project.id).slice(0, 2);
 
   return (
     <>
@@ -56,77 +69,48 @@ export default async function InteriorDetailPage(props: { params: Promise<{ id: 
           { name: project.title, path: `/interior/${project.id}` },
         ])}
       />
-      <section className="bg-white pt-28 sm:pt-28 lg:pt-32 pb-[clamp(2.5rem,4.5vw,4.5rem)]">
-        <div className="pp-container">
-          <Reveal y={8}>
-            <Link href="/interior" className="pp-link inline-flex items-center gap-2 mb-10">
-              <ArrowLeft className="w-4 h-4" /> All projects
-            </Link>
-          </Reveal>
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start">
-            {/* Image */}
-            <div className="lg:col-span-6">
-              <Reveal y={30} duration={1.1}>
-                <div className="relative w-full aspect-square overflow-hidden rounded-[28px] bg-[var(--color-sand)]">
-                  <div
-                    className="absolute inset-0 bg-cover bg-center pp-kenburns"
-                    style={{ backgroundImage: `url(${project.imageUrl ? project.imageUrl : fallback})` }}
-                  />
-                </div>
-              </Reveal>
-            </div>
+      <SplitHero
+        title={title}
+        image={project.imageUrl || fallback}
+        imageAlt={title}
+        above={
+          <Link
+            href="/interior#projects"
+            className="mb-auto lg:mb-10 inline-flex min-h-11 items-center gap-2 self-start rounded-full border border-white/25 bg-white/10 px-4 font-sans text-[14px] text-white backdrop-blur transition-colors duration-300 hover:bg-white hover:text-[var(--color-ink)]"
+          >
+            <ArrowLeft className="h-4 w-4" /> All projects
+          </Link>
+        }
+      >
+        {project.tagline && (
+          <p className="mt-2 lg:mt-4 font-display italic text-[clamp(1.2rem,1.9vw,1.7rem)] leading-snug text-[#F2C3AE]">{project.tagline}</p>
+        )}
+        {project.description && (
+          <p className="mt-4 lg:mt-6 max-w-[460px] font-sans text-[15px] sm:text-base lg:text-[17px] leading-relaxed text-white/80">
+            {project.description}
+          </p>
+        )}
+        {project.badge && <p className="mt-5 lg:mt-8 font-sans text-[14px] text-white/65">{calmCase(project.badge)}</p>}
+      </SplitHero>
 
-            {/* Copy */}
-            <div className="lg:col-span-6 lg:sticky lg:top-28">
-              {project.badge ? (
-                <Reveal y={8}>
-                  <span className="inline-block rounded-full border border-[var(--color-line)] px-4 py-1.5 font-sans text-[13px] text-[var(--color-ink-soft)] mb-6">
-                    {project.badge}
-                  </span>
-                </Reveal>
-              ) : null}
-              <MaskedHeading
-                as="h1"
-                text={title}
-                animateOnMount
-                delay={0.15}
-                className="pp-h2 text-[var(--color-ink)]"
-              />
-              {project.tagline ? (
-                <Reveal y={10} delay={0.35}>
-                  <p className="mt-4 font-display italic text-[clamp(1.4rem,2.2vw,1.9rem)] text-[var(--color-papaya)]">
-                    {project.tagline}
+      {story.length ? (
+        <section className="bg-white pp-section">
+          <div className="pp-container grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-16">
+            <div className="lg:col-span-4">
+              <MaskedHeading text="The *design*" className="pp-h2" />
+            </div>
+            <div className="lg:col-span-8 max-w-[760px]">
+              {story.map((para, i) => (
+                <Reveal key={i} y={18} delay={i * 0.08} duration={0.9}>
+                  <p
+                    className={
+                      i === 0
+                        ? "font-display text-[clamp(1.3rem,2vw,1.85rem)] leading-[1.4] text-[var(--color-ink)]"
+                        : "pp-lead mt-5 sm:mt-7"
+                    }
+                  >
+                    {para}
                   </p>
-                </Reveal>
-              ) : null}
-              {project.longDescription?.length ? (
-                <div className="flex flex-col gap-4 mt-8">
-                  {project.longDescription.map((para, idx) => (
-                    <Reveal key={idx} y={12} delay={0.45 + idx * 0.06}>
-                      <p className="pp-lead">{para}</p>
-                    </Reveal>
-                  ))}
-                </div>
-              ) : null}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* All Photos */}
-      {project.photos?.length ? (
-        <section className="pp-section bg-[var(--color-sand)]">
-          <div className="pp-container">
-            <MaskedHeading text="All *Photos*" className="pp-h2 text-[var(--color-ink)] mb-10 md:mb-12" />
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-3 md:gap-5">
-              {project.photos.slice(0, 6).map((src, i) => (
-                <Reveal key={i} y={24} delay={(i % 3) * 0.08}>
-                  <div className="group relative w-full aspect-square overflow-hidden rounded-[16px] md:rounded-[22px] bg-[var(--color-line)]">
-                    <div
-                      className="absolute inset-0 bg-cover bg-center transition-transform duration-[1.4s] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.06]"
-                      style={{ backgroundImage: `url(${src ? src : fallback})` }}
-                    />
-                  </div>
                 </Reveal>
               ))}
             </div>
@@ -134,25 +118,48 @@ export default async function InteriorDetailPage(props: { params: Promise<{ id: 
         </section>
       ) : null}
 
-      {/* Before and After */}
-      {project.beforeAfter?.length ? (
+      {photos.length ? (
+        <section className="pp-section bg-[var(--color-sand)]">
+          <div className="pp-container">
+            <MaskedHeading text="All *Photos*" className="pp-h2 mb-6 sm:mb-10" />
+            <SwipeGrid label="photo">
+              {photos.map((src, i) => (
+                <ProjectPhoto key={i} src={src} alt={`${title}, photo ${i + 1}`} />
+              ))}
+            </SwipeGrid>
+          </div>
+        </section>
+      ) : null}
+
+      {beforeAfter.length === 2 ? (
         <section className="pp-section bg-white">
           <div className="pp-container">
-            <MaskedHeading text="Before and *After*" className="pp-h2 text-[var(--color-ink)] mb-10 md:mb-12" />
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 md:gap-6">
-              {project.beforeAfter.slice(0, 2).map((src, i) => (
-                <Reveal key={i} y={24} delay={i * 0.1}>
-                  <figure>
-                    <div className="relative w-full aspect-[3/2] overflow-hidden rounded-[24px] bg-[var(--color-sand)]">
-                      <div
-                        className="absolute inset-0 bg-cover bg-center"
-                        style={{ backgroundImage: `url(${src ? src : fallback})` }}
-                      />
-                    </div>
+            <MaskedHeading text="Before and *After*" className="pp-h2 mb-6 sm:mb-10" />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-5">
+              {beforeAfter.map((src, i) => (
+                <Reveal key={i} y={28} delay={i * 0.12} duration={1}>
+                  <figure className="relative aspect-[4/3]">
+                    <ProjectPhoto src={src} alt={`${title}, ${i === 0 ? "before" : "after"}`} />
+                    <figcaption className="absolute left-4 top-4 rounded-full bg-white px-4 py-1.5 font-sans text-[13px] font-medium text-[var(--color-ink)]">
+                      {i === 0 ? "Before" : "After"}
+                    </figcaption>
                   </figure>
                 </Reveal>
               ))}
             </div>
+          </div>
+        </section>
+      ) : null}
+
+      {others.length ? (
+        <section className="pp-section bg-[var(--color-sand)]">
+          <div className="pp-container">
+            <MaskedHeading text="More *projects*" className="pp-h2 mb-6 sm:mb-10" />
+            <SwipeGrid label="project">
+              {others.map((p) => (
+                <ProjectCard key={p.id} project={p} sizes="(max-width: 640px) 82vw, (max-width: 1024px) 45vw, 58vw" />
+              ))}
+            </SwipeGrid>
           </div>
         </section>
       ) : null}

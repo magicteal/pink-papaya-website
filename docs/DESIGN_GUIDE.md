@@ -97,6 +97,10 @@ phrase, in italic papaya) + optional lead + optional right-aligned action. No ey
 same frame), `components/ui/PageHeader.tsx` for text-led pages (Blog, Contact, policies): sand band,
 blush glow, `pp-display` masked headline.
 
+**Interior pages** — `interior/_components/SplitHero.tsx` (ink panel beside the photo on desktop, copy over the photo on phones),
+a statement whose words ink in on scroll, a bento, and `SwipeGrid.tsx` (swipe row on phones, 7/5 mosaic on desktop).
+Tapping a service preselects it in the enquiry form.
+
 **Forms** — `.pp-label` (12px, ink-soft, sentence case) above `.pp-input` (52px, 14px radius, line border,
 papaya border + 4px papaya glow on focus). Submit with `.pp-btn--dark`, full width in cards.
 
@@ -107,7 +111,7 @@ papaya dot bullets, max width 760px.
 
 **Feature lists** `components/ui/FeatureList.tsx` — plain papaya stroke icon beside (1 column) or above
 (2–4 columns) a Playfair title and sans body. No boxes, rules, circles or numbers; whitespace separates.
-Used by Why Host (Partner), Interior Services and Contact. About keeps its own sections; Managed Stays is a bento grid (photo tile, ink tile with a self-drawing revenue line, a 200+ count-up tile, text + photo tile).
+Used by Why Host (Partner) and Contact. About keeps its own sections; Managed Stays is a bento grid (photo tile, ink tile with a self-drawing revenue line, a 200+ count-up tile, text + photo tile).
 
 **Closing CTA** `components/ui/CtaBanner.tsx` — ink panel, copy on the left, three columns of stay photos
 on the right that glide up/down continuously (feathered top and bottom). Never pauses on hover.

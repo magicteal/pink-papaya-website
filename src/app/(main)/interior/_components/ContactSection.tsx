@@ -1,17 +1,31 @@
 "use client";
 
-import { useState, FormEvent } from "react";
+import { useEffect, useState, FormEvent } from "react";
+import Image from "next/image";
+import { isPreOptimizedMedia } from "@/lib/media-url";
 import Reveal from "@/components/ui/Reveal";
-import { ChevronDown } from "lucide-react";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Check, ChevronDown } from "lucide-react";
 import { MaskedHeading } from "@/components/ui/SectionHeading";
+import { SERVICE_EVENT } from "@/lib/interiorText";
 
 const inputBase = "pp-input";
 
 const labelBase = "pp-label";
 
-export default function ContactSection({ c }: { c: Record<string, string> }) {
+export default function ContactSection({ c, services }: { c: Record<string, string>; services: string[] }) {
   const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
+  const photo = c.image || "/images/garden-nook.png";
+  const [service, setService] = useState("");
+
+  // Tapping a service above the form selects it here.
+  useEffect(() => {
+    const onPick = (e: Event) => {
+      setService((e as CustomEvent<string>).detail);
+      setStatus((s) => (s === "success" ? "idle" : s));
+    };
+    window.addEventListener(SERVICE_EVENT, onPick);
+    return () => window.removeEventListener(SERVICE_EVENT, onPick);
+  }, []);
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -31,33 +45,50 @@ export default function ContactSection({ c }: { c: Record<string, string> }) {
       if (!res.ok) throw new Error();
       setStatus("success");
       form.reset();
+      setService("");
     } catch {
       setStatus("error");
     }
   };
 
   return (
-    <section className="bg-white pp-section">
+    <section id="enquire" className="bg-white pp-section">
       <div className="pp-container">
-
-        <div className="grid grid-cols-1 lg:grid-cols-[2fr_3fr] gap-12 lg:gap-16 items-start">
-
-          {/* Left */}
-          <Reveal>
-            <div className="flex flex-col justify-between h-full lg:min-h-[540px] lg:sticky lg:top-28">
+        <Reveal y={36} duration={1}>
+          <div className="grid grid-cols-1 lg:grid-cols-12 overflow-hidden rounded-[24px] sm:rounded-[32px] border border-[var(--color-line)]/70 bg-[var(--color-sand)]">
+            <div className="relative isolate overflow-hidden lg:col-span-5 flex flex-col justify-between gap-6 lg:gap-16 bg-[var(--color-ink)] p-6 py-8 sm:p-10 lg:p-12 xl:p-14">
+              <Image
+                src={photo}
+                alt=""
+                fill
+                sizes="(max-width: 1024px) 100vw, 40vw"
+                unoptimized={isPreOptimizedMedia(photo)}
+                className="-z-20 object-cover"
+              />
+              <div
+                aria-hidden
+                className="absolute inset-0 -z-10 bg-gradient-to-b from-[rgba(14,35,43,0.92)] via-[rgba(14,35,43,0.55)] to-[rgba(14,35,43,0.9)]"
+              />
               <div>
-                <MaskedHeading text={c.heading || "*Contact*"} className="pp-h2 text-[var(--color-ink)] mb-6" />
-                <p className="pp-lead max-w-[360px]">{c.description}</p>
+                <MaskedHeading text={c.heading || "*Contact*"} onDark className="pp-h2 !text-white" />
+                <p className="mt-4 sm:mt-6 max-w-[400px] font-sans text-[16px] lg:text-[17px] leading-relaxed text-white/80">{c.description}</p>
               </div>
-              <p className="font-display italic text-[20px] text-[var(--color-papaya)] mt-10 lg:mt-16">
-                {c.tagline}
-              </p>
+              {c.tagline && <p className="font-display italic text-[20px] lg:text-[24px] leading-snug text-[#F2C3AE]">{c.tagline}</p>}
             </div>
-          </Reveal>
 
-          {/* Right — form box */}
-          <Reveal delay={0.1}>
-            <div className="rounded-[28px] bg-[var(--color-sand)] p-6 sm:p-10 md:p-12">
+            <div className="lg:col-span-7 p-5 py-7 sm:p-10 xl:p-14">
+              {status === "success" ? (
+                <div role="status" className="flex h-full min-h-[320px] flex-col items-center justify-center text-center">
+                  <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[var(--color-blush)] text-[var(--color-papaya)]">
+                    <Check className="h-6 w-6" strokeWidth={1.75} />
+                  </span>
+                  <p className="pp-h3 mt-6">Thank you</p>
+                  <p className="pp-lead mt-2">We&apos;ll be in touch.</p>
+                  <button type="button" onClick={() => setStatus("idle")} className="pp-link mt-8">
+                    Send another enquiry
+                  </button>
+                </div>
+              ) : (
               <form onSubmit={handleSubmit} className="flex flex-col gap-5">
 
                 {/* Row 1 — Name + Email */}
@@ -115,16 +146,14 @@ export default function ContactSection({ c }: { c: Record<string, string> }) {
                     <div className="relative">
                     <select
                       id="ic-service" name="service"
-                      defaultValue=""
+                      value={service}
+                      onChange={(e) => setService(e.target.value)}
                       className={`${inputBase} appearance-none pr-10 cursor-pointer`}
                     >
                       <option value="" disabled>Select service...</option>
-                      <option value="complete">Complete Project Realisation</option>
-                      <option value="furnishing">Furnishing & Spatial Composition</option>
-                      <option value="oversight">Off-Site Project Oversight</option>
-                      <option value="remote">Remote Design Framework</option>
-                      <option value="advisory">Private Design Advisory</option>
-                      <option value="styling">Final Styling & Calibration</option>
+                      {services.map((t) => (
+                        <option key={t} value={t}>{t}</option>
+                      ))}
                     </select>
                     <ChevronDown size={16} className="absolute right-4 top-1/2 -translate-y-1/2 text-[var(--color-muted)] pointer-events-none" />
                   </div>
@@ -151,26 +180,21 @@ export default function ContactSection({ c }: { c: Record<string, string> }) {
                 />
 
                 {/* Submit */}
-                <div className="flex items-center justify-between gap-4">
-                  <p className="font-sans text-[13px]" aria-live="polite">
-                    {status === "success" && (
-                      <span className="text-[var(--color-ink)]">Thank you — we&apos;ll be in touch.</span>
-                    )}
-                    {status === "error" && (
-                      <span className="text-red-600">Something went wrong. Please try again.</span>
-                    )}
+                <div className="flex flex-col gap-3">
+                  <p className="font-sans text-[14px] text-red-600 empty:hidden" aria-live="polite">
+                    {status === "error" ? "Something went wrong. Please try again." : null}
                   </p>
-                  <button type="submit" disabled={status === "submitting"} className="pp-btn pp-btn--dark shrink-0 disabled:opacity-70">
-                    {status === "submitting" ? "Sending..." : status === "success" ? "Sent" : "Submit"}
+                  <button type="submit" disabled={status === "submitting"} className="pp-btn pp-btn--dark w-full disabled:opacity-70">
+                    {status === "submitting" ? "Sending..." : "Send enquiry"}
                     <ArrowRight className="w-4 h-4" />
                   </button>
                 </div>
 
               </form>
+              )}
             </div>
-          </Reveal>
-
-        </div>
+          </div>
+        </Reveal>
       </div>
     </section>
   );

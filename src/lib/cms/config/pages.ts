@@ -630,7 +630,7 @@ export const cmsPageConfigs: CmsPageConfig[] = [
           text("col2Title", "Column 2 Title", "Philosophy"),
           list("col2List", "Column 2 List", ["Clarity over complexity", "Material honesty", "Measured restraint"]),
           text("buttonLabel", "Button Text", "Enquire Now"),
-          link("buttonHref", "Button Link", "/contact"),
+          link("buttonHref", "Button Link", "#enquire"),
           image("image", "Photo", "/images/coastal-calm.png"),
         ],
       },
@@ -658,6 +658,8 @@ export const cmsPageConfigs: CmsPageConfig[] = [
             "Interiors designed to endure, not impress.",
           ]),
           area("card2Closing", "Card 2 Closing Line", "The result is a home that feels quiet, grounded, and complete."),
+          image("photo1", "Large Photo", "/images/sunset-suite.png"),
+          image("photo2", "Small Photo", "/images/garden-nook.png"),
         ],
       },
       {
@@ -687,6 +689,7 @@ export const cmsPageConfigs: CmsPageConfig[] = [
           text("service5", "Service 5", "Private Design Advisory"),
           text("service6", "Service 6", "Final Styling & Calibration"),
           heading("closing", "Closing Statement", "Every engagement is guided by the same objective: a space that feels *inevitable.*"),
+          image("image", "Photo", "/images/palm-terrace.png"),
         ],
       },
       {
@@ -696,6 +699,7 @@ export const cmsPageConfigs: CmsPageConfig[] = [
           heading("heading", "Heading", "*Contact*"),
           area("description", "Description", "Pink Papaya Studio undertakes a limited number of projects each year. Enquiries."),
           text("tagline", "Tagline", "Each enquiry is considered with intention."),
+          image("image", "Photo", "/images/garden-nook.png"),
         ],
       },
       {
