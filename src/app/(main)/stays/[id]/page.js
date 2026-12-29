@@ -124,13 +124,13 @@ export default async function StayDetailPage({ params }) {
             />
 
             <Container>
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 pt-10 lg:pt-14 pb-8">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-10 xl:gap-12 pt-10 lg:pt-14 pb-8">
                     {/* Main Content Column */}
                     <div className="lg:col-span-8 min-w-0">
                         {/* About Section */}
                         <section className="pb-12 md:pb-16">
                             <MaskedHeading text={copy.aboutHeading || "About this *stay*"} className="pp-h3 !text-[clamp(1.85rem,3vw,2.6rem)] text-[var(--color-ink)]" />
-                            <div className="mt-6 space-y-5 max-w-[68ch]">
+                            <div className="mt-6 space-y-5">
                                 {paragraphs.map((paragraph, i) => (
                                     <Reveal key={i} y={14} delay={0.1 + i * 0.06}>
                                         <p className={i === 0 ? "pp-lead !text-[17px] sm:!text-[18px] !text-[var(--color-ink)]" : "pp-lead"}>{paragraph}</p>
