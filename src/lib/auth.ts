@@ -1,5 +1,5 @@
 import crypto from "crypto";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { env } from "@/lib/env";
 
 const COOKIE_NAME = "auth";
@@ -57,31 +57,43 @@ function verify(token: string): SessionPayload | null {
   }
 }
 
+async function isHttpsRequest(): Promise<boolean> {
+  try {
+    const h = await headers();
+    const proto = h.get("x-forwarded-proto");
+    return proto === "https";
+  } catch {
+    return false;
+  }
+}
+
 export async function setSessionCookie(
   user: { id: string; username: string; role?: string },
   ttlSeconds: number = DEFAULT_TTL
 ) {
   const exp = Math.floor(Date.now() / 1000) + ttlSeconds;
   const token = sign({ sub: user.id, username: user.username, role: user.role, exp });
+  const secure = await isHttpsRequest();
   (await cookies()).set({
     name: COOKIE_NAME,
     value: token,
     httpOnly: true,
     sameSite: "lax",
     path: "/",
-    secure: false,
+    secure,
     maxAge: ttlSeconds,
   });
 }
 
 export async function clearSessionCookie() {
+  const secure = await isHttpsRequest();
   (await cookies()).set({
     name: COOKIE_NAME,
     value: "",
     httpOnly: true,
     sameSite: "lax",
     path: "/",
-    secure: false,
+    secure,
     expires: new Date(0),
     maxAge: 0,
   });
