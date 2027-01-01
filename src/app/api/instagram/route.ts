@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getInstagramFeed, getInstagramProfile, DEFAULT_INSTAGRAM_POSTS, INSTAGRAM_USERNAME } from "@/lib/instagram";
+import { DEFAULT_INSTAGRAM_POSTS } from "@/lib/instagram";
+import { getInstagramFeed, getInstagramProfile } from "@/lib/instagramFeed";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -20,7 +21,7 @@ function proxyImageUrl(cdnUrl: string): string {
 
 export async function GET() {
   let items = await getInstagramFeed(12);
-  let profile = await getInstagramProfile();
+  const profile = await getInstagramProfile();
 
   if (!items || items.length === 0) {
     items = DEFAULT_INSTAGRAM_POSTS;
@@ -30,10 +31,6 @@ export async function GET() {
       ...item,
       image: proxyImageUrl(item.image),
     }));
-  }
-
-  if (!profile) {
-    profile = { username: INSTAGRAM_USERNAME, followersCount: 9840, mediaCount: 199 };
   }
 
   return NextResponse.json({ items, profile });

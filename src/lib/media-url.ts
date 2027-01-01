@@ -12,3 +12,29 @@ export function isPreOptimizedMedia(src: string): boolean {
     src.startsWith("/api/media/")
   );
 }
+
+/**
+ * Ask the photo's own CDN for a copy about `width` px wide. Airbnb (muscache) and Unsplash
+ * images skip next/image's optimizer, so without this every card and thumbnail downloads the
+ * full original photo. Other sources are returned unchanged.
+ */
+export function sizedMediaUrl(src: string, width: number): string {
+  if (!src) return src;
+  try {
+    if (src.includes("muscache.com/im/")) {
+      const u = new URL(src);
+      u.searchParams.set("im_w", String(width));
+      return u.toString();
+    }
+    if (src.startsWith("https://images.unsplash.com/")) {
+      const u = new URL(src);
+      u.searchParams.set("w", String(width));
+      u.searchParams.set("q", "75");
+      u.searchParams.set("auto", "format");
+      return u.toString();
+    }
+  } catch {
+    /* not a valid URL: use it as is */
+  }
+  return src;
+}

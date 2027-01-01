@@ -3,10 +3,30 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import Reveal from "@/components/ui/Reveal";
-import { ArrowRight, MapPin } from "lucide-react";
+import { motion, type Variants } from "motion/react";
+import SectionHeading from "@/components/ui/SectionHeading";
+import ViewAllLink from "@/components/ui/ViewAllLink";
+import { ArrowRight, ArrowUpRight, MapPin } from "lucide-react";
 import { isPreOptimizedMedia } from "@/lib/media-url";
 import { DEFAULT_PLACEHOLDER } from "@/utils/image";
+
+const EASE = [0.22, 1, 0.36, 1] as const;
+
+// The whole grid starts together and the cards arrive strictly in order (1, 2, 3, 4);
+// each photo settles from a zoom and the caption arrives last.
+const STAGGER = 0.16;
+const card: Variants = {
+  hidden: { opacity: 0, x: 48, y: 48, rotate: 1.5 },
+  show: (i: number) => ({ opacity: 1, x: 0, y: 0, rotate: 0, transition: { duration: 1.15, delay: i * STAGGER, ease: EASE } }),
+};
+const photo: Variants = {
+  hidden: { scale: 1.3 },
+  show: (i: number) => ({ scale: 1, transition: { duration: 1.6, delay: i * STAGGER, ease: EASE } }),
+};
+const caption: Variants = {
+  hidden: { opacity: 0, y: 24 },
+  show: (i: number) => ({ opacity: 1, y: 0, transition: { duration: 0.9, delay: 0.45 + i * STAGGER, ease: EASE } }),
+};
 
 type Stay = {
   id: string;
@@ -76,7 +96,7 @@ function slugify(str: string): string {
   return str.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "");
 }
 
-export default function TrendingDestinations() {
+export default function TrendingDestinations({ content }: { content?: Record<string, string> }) {
   const [destinations, setDestinations] = useState<Destination[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -129,83 +149,82 @@ export default function TrendingDestinations() {
   if (!loading && destinations.length === 0) return null;
 
   return (
-    <section className="pt-4 sm:pt-6 md:pt-8 pb-10 sm:pb-12 md:pb-14 bg-white">
-      <div className="w-[90%] max-w-[1400px] mx-auto">
-        <Reveal>
-          {/* Header Row */}
-          <div className="mb-6 sm:mb-9">
-            <p className="text-[#C07A5A] text-[11px] sm:text-xs font-semibold uppercase tracking-[0.18em] font-bricolage mb-1.5 sm:mb-2">
-              Explore
-            </p>
-            <h2 className="font-playfair italic font-normal text-2xl sm:text-3xl md:text-4xl lg:text-[40px] text-[#16323C] tracking-tight">
-              Trending Destinations
-            </h2>
-          </div>
+    <section className="relative bg-[var(--color-sand)] pp-section overflow-hidden">
+      <div className="pp-container">
+        <SectionHeading
+          title={content?.heading || "Trending *destinations*"}
+          className="mb-6 sm:mb-14"
+          action={<ViewAllLink href={content?.linkHref || "/stays"} label={content?.linkLabel || "All locations"} />}
+        />
+      </div>
 
-          {/* Destination Cards — 4-up grid */}
-          {loading ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-              {Array.from({ length: 4 }).map((_, i) => (
+      {/* Mobile/tablet: swipeable row. Desktop: staggered 4-up editorial grid. */}
+      <div className="lg:w-[90%] lg:max-w-[1440px] lg:mx-auto">
+        <motion.div
+          data-pp-no-rv
+          initial="hidden"
+          whileInView="show"
+          viewport={{ once: true, amount: 0.2 }}
+          className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5 lg:gap-6 px-[5vw] lg:px-0"
+        >
+          {(loading ? Array.from({ length: 4 }) : destinations).map((d, i) => {
+            const dest = d as Destination | undefined;
+            const offset = i % 2 === 1 ? "lg:mt-16" : "";
+            if (!dest) {
+              return (
                 <div
                   key={i}
-                  className="rounded-[22px] bg-neutral-200/60 animate-pulse aspect-[4/5]"
+                  className={`aspect-[3/4] rounded-[18px] sm:rounded-[24px] bg-white/60 animate-pulse ${offset}`}
                 />
-              ))}
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-              {destinations.map((dest) => (
+              );
+            }
+            return (
+              <motion.div
+                key={dest.slug}
+                variants={card}
+                custom={i}
+                style={{ transformOrigin: "bottom left" }}
+                className={offset}
+              >
                 <Link
-                  key={dest.slug}
-                  href={`/stays?location=${encodeURIComponent(dest.name)}`}
-                  className="group block"
+                  href={`/stays?locs=${encodeURIComponent(dest.name)}`}
+                  className="group relative block aspect-[3/4] w-full overflow-hidden rounded-[18px] sm:rounded-[24px] bg-[var(--color-ink-deep)]"
                 >
-                  <div className="relative w-full rounded-[22px] overflow-hidden bg-neutral-100 shadow-[0_4px_20px_rgba(0,0,0,0.06)] hover:shadow-[0_8px_32px_rgba(0,0,0,0.1)] transition-all duration-500">
-                    {/* Image */}
-                    <div className="relative aspect-[4/5] w-full overflow-hidden">
-                      <Image
-                        src={dest.image}
-                        alt={`${dest.name} - Goa destination`}
-                        fill
-                        unoptimized={isPreOptimizedMedia(dest.image)}
-                        sizes="(max-width: 640px) 90vw, (max-width: 1024px) 45vw, 23vw"
-                        className="object-cover transition-transform duration-700 group-hover:scale-[1.06]"
-                      />
+                  <motion.div variants={photo} custom={i} className="absolute inset-0">
+                  <Image
+                    src={dest.image}
+                    alt={`${dest.name}, Goa`}
+                    fill
+                    unoptimized={isPreOptimizedMedia(dest.image)}
+                    sizes="(max-width: 1024px) 46vw, 23vw"
+                    className="object-cover transition-transform duration-[1.4s] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.08]"
+                  />
+                  </motion.div>
+                  <div className="absolute inset-0 bg-gradient-to-t from-[rgba(14,35,43,0.85)] via-[rgba(14,35,43,0.15)] to-transparent transition-opacity duration-700 group-hover:opacity-90" />
 
-                      {/* Dark gradient overlay */}
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent pointer-events-none" />
+                  <span className="absolute top-2.5 right-2.5 sm:top-4 sm:right-4 flex h-8 w-8 sm:h-10 sm:w-10 items-center justify-center rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-white transition-all duration-500 group-hover:bg-white group-hover:text-[var(--color-ink)] group-hover:rotate-45">
+                    <ArrowUpRight className="w-4 h-4" />
+                  </span>
 
-                      {/* Content Overlay */}
-                      <div className="absolute bottom-0 left-0 right-0 p-5 sm:p-6">
-                        {/* Location pin */}
-                        <div className="flex items-center gap-1.5 mb-2">
-                          <MapPin className="w-3.5 h-3.5 text-white/80" />
-                          <span className="text-white/80 text-[11px] sm:text-xs font-bricolage font-medium uppercase tracking-wider">
-                            North Goa
-                          </span>
-                        </div>
-
-                        {/* Destination Name */}
-                        <h3 className="font-playfair italic text-white text-xl sm:text-2xl font-medium leading-tight mb-2 drop-shadow-sm">
-                          {dest.name}
-                        </h3>
-
-                        {/* Stay Count Pill */}
-                        <div className="inline-flex items-center gap-1.5 bg-white/15 backdrop-blur-sm border border-white/20 rounded-full px-3 py-1">
-                          <span className="text-white/90 text-[11px] sm:text-xs font-bricolage font-medium">
-                            {dest.stayCount}{" "}
-                            {dest.stayCount === 1 ? "Stay" : "Stays"}
-                          </span>
-                          <ArrowRight className="w-3 h-3 text-white/70 group-hover:translate-x-0.5 transition-transform duration-300" />
-                        </div>
-                      </div>
+                  <motion.div variants={caption} custom={i} className="absolute inset-x-0 bottom-0 p-3.5 sm:p-6">
+                    <p className="flex items-center gap-1 sm:gap-1.5 font-sans text-[9.5px] sm:text-[11px] font-semibold uppercase tracking-[0.16em] sm:tracking-[0.2em] text-white/75">
+                      <MapPin className="w-3 h-3 sm:w-3.5 sm:h-3.5" /> North Goa
+                    </p>
+                    <h3 className="mt-1.5 sm:mt-2 font-display text-white text-[20px] sm:text-[32px] leading-none">
+                      {dest.name}
+                    </h3>
+                    <div className="mt-2.5 sm:mt-4 flex items-center gap-2 sm:gap-3">
+                      <span className="h-px flex-1 bg-white/30 origin-left scale-x-50 transition-transform duration-700 group-hover:scale-x-100" />
+                      <span className="font-sans text-[11.5px] sm:text-[13px] text-white/90">
+                        {dest.stayCount} {dest.stayCount === 1 ? "Stay" : "Stays"}
+                      </span>
                     </div>
-                  </div>
+                  </motion.div>
                 </Link>
-              ))}
-            </div>
-          )}
-        </Reveal>
+              </motion.div>
+            );
+          })}
+        </motion.div>
       </div>
     </section>
   );

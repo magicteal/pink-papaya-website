@@ -1,5 +1,6 @@
 import { cn } from "@/utils/utils";
 
+/** Same measure as `.pp-container`: 90% wide, capped at 1440px. */
 export default function Container({
   children,
   className,
@@ -7,9 +8,5 @@ export default function Container({
   children: React.ReactNode;
   className?: string;
 }) {
-  return (
-    <div className={cn("mx-auto max-w-[1552px] px-[5%] sm:px-6 md:px-14", className)}>
-      {children}
-    </div>
-  );
+  return <div className={cn("mx-auto w-[90%] max-w-[1440px]", className)}>{children}</div>;
 }

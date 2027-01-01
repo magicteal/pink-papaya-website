@@ -1,8 +1,3 @@
-import { env } from "@/lib/env";
-import getLogger from "@/lib/logger";
-
-const logger = getLogger("Instagram");
-
 export const INSTAGRAM_USERNAME = "pinkpapayastays";
 export const INSTAGRAM_PROFILE_URL = `https://www.instagram.com/${INSTAGRAM_USERNAME}/`;
 
@@ -18,15 +13,6 @@ export type InstagramProfile = {
   username: string;
   followersCount: number;
   mediaCount: number;
-};
-
-type RawMedia = {
-  id: string;
-  caption?: string;
-  media_type?: string;
-  media_url?: string;
-  permalink?: string;
-  thumbnail_url?: string;
 };
 
 export const DEFAULT_INSTAGRAM_POSTS: InstagramItem[] = [
@@ -115,76 +101,3 @@ export const DEFAULT_INSTAGRAM_POSTS: InstagramItem[] = [
     mediaType: "VIDEO",
   },
 ];
-
-
-/**
- * Fetch recent posts for the connected Instagram account via the Graph API.
- * Cached for an hour so we don't hammer the API on every request. Fails soft:
- * on any error (missing/expired token, network) it returns default fallback posts
- * so the section is always vibrant and visible.
- */
-export async function getInstagramFeed(limit = 12): Promise<InstagramItem[]> {
-  const token = env.INSTAGRAM_ACCESS_TOKEN;
-  if (!token) return DEFAULT_INSTAGRAM_POSTS.slice(0, limit);
-
-  const fields = "id,caption,media_type,media_url,permalink,thumbnail_url";
-  const url = `https://graph.instagram.com/me/media?fields=${fields}&limit=${limit}&access_token=${token}`;
-
-  try {
-    const res = await fetch(url, { next: { revalidate: 3600 } });
-    if (!res.ok) {
-      logger.error("Instagram feed request failed", { status: res.status });
-      return DEFAULT_INSTAGRAM_POSTS.slice(0, limit);
-    }
-    const json = (await res.json()) as { data?: RawMedia[] };
-    const data = Array.isArray(json?.data) ? json.data : [];
-
-    const fetched = data
-      .map((m): InstagramItem => ({
-        id: m.id,
-        permalink: m.permalink ?? INSTAGRAM_PROFILE_URL,
-        // Videos/reels have no still image in media_url; use the thumbnail.
-        image: m.media_type === "VIDEO" ? m.thumbnail_url || m.media_url || "" : m.media_url || "",
-        caption: m.caption ?? "",
-        mediaType: m.media_type ?? "IMAGE",
-      }))
-      .filter((item) => Boolean(item.image));
-
-    return fetched.length > 0 ? fetched : DEFAULT_INSTAGRAM_POSTS.slice(0, limit);
-  } catch (e: any) {
-    logger.error("Instagram feed error", { error: e?.message });
-    return DEFAULT_INSTAGRAM_POSTS.slice(0, limit);
-  }
-}
-
-/**
- * Fetch account profile (username + follower/media counts). Cached hourly and
- * fails soft to null so the headline can gracefully fall back.
- */
-export async function getInstagramProfile(): Promise<InstagramProfile | null> {
-  const token = env.INSTAGRAM_ACCESS_TOKEN;
-  if (!token) return { username: INSTAGRAM_USERNAME, followersCount: 12500, mediaCount: 150 };
-
-  const url = `https://graph.instagram.com/me?fields=username,followers_count,media_count&access_token=${token}`;
-
-  try {
-    const res = await fetch(url, { next: { revalidate: 3600 } });
-    if (!res.ok) {
-      logger.error("Instagram profile request failed", { status: res.status });
-      return { username: INSTAGRAM_USERNAME, followersCount: 12500, mediaCount: 150 };
-    }
-    const j = (await res.json()) as {
-      username?: string;
-      followers_count?: number;
-      media_count?: number;
-    };
-    return {
-      username: j.username ?? INSTAGRAM_USERNAME,
-      followersCount: Number(j.followers_count) || 12500,
-      mediaCount: Number(j.media_count) || 150,
-    };
-  } catch (e: any) {
-    logger.error("Instagram profile error", { error: e?.message });
-    return { username: INSTAGRAM_USERNAME, followersCount: 12500, mediaCount: 150 };
-  }
-}

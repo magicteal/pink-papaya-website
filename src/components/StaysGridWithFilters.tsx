@@ -1,15 +1,14 @@
 "use client";
 
-import { useMemo, useCallback, useState } from "react";
-import { useRouter, usePathname, useSearchParams } from "next/navigation";
-import { SlidersHorizontal, X } from "lucide-react";
+import { useMemo, useCallback, useState, useEffect } from "react";
+import { createPortal } from "react-dom";
+import { AnimatePresence, motion } from "motion/react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { SlidersHorizontal, X, SearchX } from "lucide-react";
+
+const EASE = [0.22, 1, 0.36, 1] as const;
 import StayCard from "./StayCard";
-import FilterBar from "./FilterBar";
-import {
-  groupStaysByCategory,
-  parseBedCount,
-  type StayCategoryKey,
-} from "@/utils/staySorting";
+import FilterBar, { BHK_MAX } from "./FilterBar";
 
 type Stay = {
   id: string;
@@ -20,6 +19,8 @@ type Stay = {
   guests: string;
   category?: string;
   categories?: string[];
+  /** Older records name their collections here (e.g. "Walk to the Beach"). */
+  collections?: string[];
   propertyType?: string;
   description?: string;
   pricePerNight?: string;
@@ -40,19 +41,53 @@ type Props = {
 };
 
 function parseBedrooms(bed: string): number {
-  const m = bed.match(/\d+/);
+  const m = (bed || "").match(/\d+/);
   return m ? parseInt(m[0], 10) : 1;
 }
 
+const norm = (v: string) => v.toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, " ").trim();
+
+/** Older collection names that no longer match a collection title exactly. */
+const COLLECTION_ALIASES: Record<string, string> = {
+  "romantic luxury escapes": "romantic-jacuzzi-escapes",
+  "luxury villas": "luxury-villas",
+  "luxury homes": "luxury-villas",
+};
+
+/** Collection ids a stay belongs to, from its ids and its older collection names. */
+function stayCollectionIds(s: Stay, collections: Collection[]): string[] {
+  const ids = new Set<string>(s.categories?.length ? s.categories : s.category ? [s.category] : []);
+  for (const name of s.collections ?? []) {
+    const n = norm(name);
+    const match = collections.find((c) => norm(c.name) === n || norm(c.id) === n);
+    const id = match?.id || COLLECTION_ALIASES[n];
+    if (id) ids.add(id);
+  }
+  // Every villa belongs in Luxury Villas, even when nobody tagged it.
+  if (/villa/i.test(s.propertyType || "")) ids.add("luxury-villas");
+  return [...ids];
+}
+
 export default function StaysGridWithFilters({ stays, locations, propertyTypes, collections }: Props) {
-  const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
-  const [activeCategoryTab, setActiveCategoryTab] = useState<"all" | StayCategoryKey>("all");
+  // Show the list in pages so phones don't face one endless column.
+  const PAGE = 12;
+  const [visibleCount, setVisibleCount] = useState(PAGE);
 
   const selectedPropertyType = searchParams.get("type") || "";
-  const selectedBedrooms = parseInt(searchParams.get("bedrooms") || "1", 10);
+  // Older links use ?bedrooms=N (N or more); the filter now uses ?bhk=1,2 (5 = 5 or more).
+  const minBedrooms = parseInt(searchParams.get("bedrooms") || "1", 10);
+  const bhkParam = searchParams.get("bhk") || "";
+  const selectedBhk = useMemo(
+    () =>
+      bhkParam
+        .split(",")
+        .map((v) => parseInt(v, 10))
+        .filter((n) => n >= 1 && n <= BHK_MAX),
+    [bhkParam]
+  );
   const locsParam = searchParams.get("locs") || "";
   const colsParam = searchParams.get("cols") || "";
   const guestsParam = searchParams.get("guests") || "";
@@ -73,18 +108,20 @@ export default function StaysGridWithFilters({ stays, locations, propertyTypes, 
         if (v) params.set(k, v);
         else params.delete(k);
       }
-      router.push(`${pathname}?${params.toString()}`, { scroll: false });
+      // Filtering happens in the browser, so update the URL in place: no server round trip,
+      // and a tap shows its result at once (useSearchParams follows replaceState).
+      const qs = params.toString();
+      window.history.replaceState(null, "", qs ? `${pathname}?${qs}` : pathname);
     },
-    [searchParams, pathname, router]
+    [searchParams, pathname]
   );
 
   const handlePropertyType = (id: string) => {
     updateParam({ type: id });
-    setMobileFiltersOpen(false);
   };
 
-  const handleBedrooms = (val: number) => {
-    updateParam({ bedrooms: val > 1 ? String(val) : "" });
+  const handleBhk = (vals: number[]) => {
+    updateParam({ bhk: vals.join(","), bedrooms: "" });
   };
 
   const handleLocations = (ids: string[]) => {
@@ -96,9 +133,7 @@ export default function StaysGridWithFilters({ stays, locations, propertyTypes, 
   };
 
   const handleClearFilters = () => {
-    setActiveCategoryTab("all");
-    router.push(pathname, { scroll: false });
-    setMobileFiltersOpen(false);
+    window.history.replaceState(null, "", pathname);
   };
 
   const filteredStays = useMemo(() => {
@@ -121,8 +156,13 @@ export default function StaysGridWithFilters({ stays, locations, propertyTypes, 
     }
 
     // 2. Number of Bedrooms filter
-    if (selectedBedrooms > 1) {
-      filtered = filtered.filter((s) => parseBedCount(s.bed) >= selectedBedrooms);
+    if (selectedBhk.length > 0) {
+      filtered = filtered.filter((s) => {
+        const n = parseBedrooms(s.bed);
+        return selectedBhk.some((b) => (b === BHK_MAX ? n >= BHK_MAX : n === b));
+      });
+    } else if (minBedrooms > 1) {
+      filtered = filtered.filter((s) => parseBedrooms(s.bed) >= minBedrooms);
     }
 
     // 3. Guests filter
@@ -184,175 +224,223 @@ export default function StaysGridWithFilters({ stays, locations, propertyTypes, 
 
     // 5. Collection filter
     if (selectedCollections.length > 0) {
-      filtered = filtered.filter((s) => {
-        const cats = s.categories?.length ? s.categories : s.category ? [s.category] : [];
-        return cats.some((c) => selectedCollections.includes(c));
-      });
+      filtered = filtered.filter((s) =>
+        stayCollectionIds(s, collections).some((c) => selectedCollections.includes(c))
+      );
     }
 
     return filtered;
   }, [
     stays,
     selectedPropertyType,
-    selectedBedrooms,
+    selectedBhk,
+    minBedrooms,
     guestsParam,
     selectedLocations,
     selectedCollections,
     locations,
+    collections,
   ]);
-
-  const groupedCategories = useMemo(
-    () => groupStaysByCategory(filteredStays),
-    [filteredStays]
-  );
-
-  const visibleGroups = useMemo(() => {
-    if (activeCategoryTab === "all") return groupedCategories;
-    const match = groupedCategories.filter((g) => g.key === activeCategoryTab);
-    return match.length > 0 ? match : groupedCategories;
-  }, [groupedCategories, activeCategoryTab]);
 
   const activeFilterCount = [
     selectedPropertyType &&
       selectedPropertyType !== "all-homes" &&
       selectedPropertyType.toLowerCase() !== "all homes",
-    selectedBedrooms > 1,
+    selectedBhk.length > 0 || minBedrooms > 1,
     guestsParam && guestsParam !== "Add guests" && guestsParam !== "all",
     selectedLocations.length > 0 &&
       !selectedLocations.some((l) => l.toLowerCase() === "all locations"),
     selectedCollections.length > 0,
   ].filter(Boolean).length;
 
+  // While the mobile filter sheet is open: lock the page behind it, hide the floating
+  // WhatsApp button (it keys off data-pp-sheet) and let Escape close it.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  useEffect(() => {
+    if (!mobileFiltersOpen) return;
+    const html = document.documentElement;
+    const prevHtml = html.style.overflow;
+    const prevBody = document.body.style.overflow;
+    html.style.overflow = "hidden";
+    document.body.style.overflow = "hidden";
+    html.setAttribute("data-pp-sheet", "");
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMobileFiltersOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      html.style.overflow = prevHtml;
+      document.body.style.overflow = prevBody;
+      html.removeAttribute("data-pp-sheet");
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [mobileFiltersOpen]);
+
+  // New filters → start again from the first page.
+  const filterKey = searchParams.toString();
+  useEffect(() => {
+    setVisibleCount(PAGE);
+  }, [filterKey]);
+
+  const renderFilterPanel = (onClose?: () => void, className = "w-full") => (
+    <FilterBar
+      propertyTypes={propertyTypes}
+      locations={locations}
+      collections={collections}
+      selectedPropertyType={selectedPropertyType}
+      selectedBhk={selectedBhk}
+      selectedLocations={selectedLocations}
+      selectedCollections={selectedCollections}
+      onPropertyTypeChange={handlePropertyType}
+      onBhkChange={handleBhk}
+      onLocationsChange={handleLocations}
+      onCollectionsChange={handleCollections}
+      onClearFilters={handleClearFilters}
+      onClose={onClose}
+      className={className}
+    />
+  );
+
   return (
-    <div className="flex flex-col lg:flex-row gap-8 xl:gap-10 items-start">
-      {/* Mobile filter toggle */}
-      <div className="lg:hidden w-full flex items-center justify-between">
+    <div className="flex flex-col lg:flex-row gap-8 xl:gap-12 items-start">
+      {/* Mobile / tablet bar */}
+      <div className="lg:hidden w-full flex items-center justify-between gap-4">
+        <p className="font-display text-[22px] text-[var(--color-ink)]">
+          {filteredStays.length} <em className="text-[var(--color-papaya)]">{filteredStays.length === 1 ? "stay" : "stays"}</em>
+        </p>
         <button
-          onClick={() => setMobileFiltersOpen((v) => !v)}
-          className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-neutral-200 text-sm font-medium text-neutral-700 hover:border-[#16323C]/40 hover:text-[#16323C] transition-all duration-200 active:scale-[0.97]"
+          onClick={() => setMobileFiltersOpen(true)}
+          className="pp-btn pp-btn--ghost !min-h-[44px] !px-5"
         >
-          {mobileFiltersOpen ? <X size={15} /> : <SlidersHorizontal size={15} />}
-          {mobileFiltersOpen ? "Close Filters" : "Filters"}
+          <SlidersHorizontal size={15} />
+          Filters
           {activeFilterCount > 0 && (
-            <span className="ml-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#16323C] text-white text-[9px] font-bold">
+            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[var(--color-papaya)] text-white text-[10px] font-bold tracking-normal">
               {activeFilterCount}
             </span>
           )}
         </button>
-        <p className="text-sm text-neutral-500">
-          {filteredStays.length} {filteredStays.length === 1 ? "stay" : "stays"}
-        </p>
       </div>
 
-      <aside className={`w-full lg:w-[270px] xl:w-[290px] shrink-0 ${mobileFiltersOpen ? "block" : "hidden"} lg:block`}>
-        <div className="sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto pr-1">
-          <FilterBar
-            propertyTypes={propertyTypes}
-            locations={locations}
-            collections={collections}
-            selectedPropertyType={selectedPropertyType}
-            selectedBedrooms={selectedBedrooms}
-            selectedLocations={selectedLocations}
-            selectedCollections={selectedCollections}
-            onPropertyTypeChange={handlePropertyType}
-            onBedroomsChange={handleBedrooms}
-            onLocationsChange={handleLocations}
-            onCollectionsChange={handleCollections}
-            onClearFilters={handleClearFilters}
-          />
-        </div>
-      </aside>
-
-      <div className="flex-1 min-w-0 w-full">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
-          <div className="hidden lg:block font-bricolage text-[11px] font-semibold text-[#C07A5A] uppercase tracking-[0.18em]">
-            Showing {filteredStays.length} {filteredStays.length === 1 ? "stay" : "stays"} · High to Low
-          </div>
-
-          {groupedCategories.length > 1 && (
-            <div className="flex flex-wrap items-center gap-2">
+      {/* Mobile filter sheet: rendered on <body> so nothing on the page can trap it */}
+      {mounted && createPortal(
+      <AnimatePresence>
+        {mobileFiltersOpen && (
+          <motion.div className="lg:hidden fixed inset-0 z-[100]" initial={{ opacity: 1 }} exit={{ opacity: 1 }}>
+            <motion.button
+              type="button"
+              aria-label="Close filters"
+              onClick={() => setMobileFiltersOpen(false)}
+              className="absolute inset-0 bg-[rgba(14,35,43,0.45)] backdrop-blur-[2px]"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+            />
+            <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Filters"
+              initial={{ y: "100%" }}
+              animate={{ y: 0 }}
+              exit={{ y: "100%" }}
+              transition={{ duration: 0.5, ease: EASE }}
+              className="absolute inset-x-0 bottom-0 flex max-h-[88dvh] flex-col rounded-t-[28px] bg-[var(--color-sand)] px-3 pt-3 pb-[max(16px,env(safe-area-inset-bottom))]"
+            >
+              <div className="mx-auto mb-3 h-1.5 w-12 shrink-0 rounded-full bg-[var(--color-line)]" />
+              {renderFilterPanel(() => setMobileFiltersOpen(false), "w-full flex-1 min-h-0")}
               <button
                 type="button"
-                onClick={() => setActiveCategoryTab("all")}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-bricolage font-medium transition-colors cursor-pointer ${
-                  activeCategoryTab === "all"
-                    ? "bg-[#16323C] text-white"
-                    : "bg-[#FDFAF6] text-[#16323C]/80 border border-neutral-200 hover:border-[#16323C]/40"
-                }`}
+                onClick={() => setMobileFiltersOpen(false)}
+                className="pp-btn pp-btn--primary w-full mt-3 shrink-0"
               >
-                All ({filteredStays.length})
+                Show {filteredStays.length} {filteredStays.length === 1 ? "stay" : "stays"}
               </button>
-              {groupedCategories.map((group) => {
-                const isSelected = activeCategoryTab === group.key;
-                return (
-                  <button
-                    key={group.key}
-                    type="button"
-                    onClick={() => setActiveCategoryTab(group.key)}
-                    className={`px-3.5 py-1.5 rounded-full text-xs font-bricolage font-medium transition-colors cursor-pointer ${
-                      isSelected
-                        ? "bg-[#16323C] text-white"
-                        : "bg-[#FDFAF6] text-[#16323C]/80 border border-neutral-200 hover:border-[#16323C]/40"
-                    }`}
-                  >
-                    {group.label} ({group.stays.length})
-                  </button>
-                );
-              })}
-            </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>,
+      document.body
+      )}
+
+      <aside className="hidden lg:flex w-[270px] xl:w-[290px] shrink-0 self-start sticky top-[var(--pp-sticky-top,6.5rem)] max-h-[calc(100dvh-var(--pp-sticky-top,6.5rem)-1.5rem)] transition-[top,max-height] duration-300 ease-in-out">{renderFilterPanel()}</aside>
+
+      <div className="flex-1 min-w-0 w-full">
+        <div className="hidden lg:flex items-end justify-between mb-8">
+          <p className="font-display text-[28px] text-[var(--color-ink)] leading-none">
+            {filteredStays.length}{" "}
+            <em className="text-[var(--color-papaya)]">{filteredStays.length === 1 ? "stay" : "stays"}</em>
+            <span className="font-sans text-[14px] text-[var(--color-muted)] ml-3">across Goa</span>
+          </p>
+          {activeFilterCount > 0 && (
+            <button onClick={handleClearFilters} className="pp-link cursor-pointer">
+              Clear filters <X className="w-3.5 h-3.5" />
+            </button>
           )}
         </div>
 
-        {visibleGroups.length > 0 ? (
-          <div className="space-y-12">
-            {visibleGroups.map((group) => (
-              <section key={group.key} aria-labelledby={`stay-category-${group.key}`}>
-                <div className="flex items-baseline justify-between border-b border-neutral-200 pb-3 mb-6">
-                  <div className="flex items-baseline gap-3">
-                    <h2
-                      id={`stay-category-${group.key}`}
-                      className="font-playfair italic font-normal text-2xl sm:text-[28px] text-[#16323C] tracking-tight"
-                    >
-                      {group.label}
-                    </h2>
-                    <span className="font-bricolage text-xs font-medium text-[#C07A5A] uppercase tracking-[0.14em]">
-                      {group.stays.length} {group.stays.length === 1 ? "stay" : "stays"}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-6 xl:gap-7">
-                  {group.stays.map((s) => (
-                    <StayCard
-                      key={s.id}
-                      title={s.title}
-                      imageUrl={s.imageUrl}
-                      images={s.images}
-                      area={s.area}
-                      bed={s.bed}
-                      guests={s.guests}
-                      href={`/stays/${s.id}`}
-                      pricePerNight={s.pricePerNight}
-                      location={s.location}
-                      amenities={s.amenities}
-                    />
-                  ))}
-                </div>
-              </section>
-            ))}
-          </div>
-        ) : (
-          <div className="bg-neutral-50 rounded-2xl border-2 border-dashed border-neutral-200 py-20 text-center">
-            <div className="max-w-xs mx-auto">
-              <p className="text-xl font-playfair italic font-normal text-[#16323C] mb-2">No stays match your criteria</p>
-              <p className="text-sm font-bricolage text-[#16323C]/70 mb-6 leading-relaxed">Try adjusting your filters to find your perfect stay.</p>
-              <button
-                onClick={handleClearFilters}
-                className="px-7 py-2.5 bg-[#16323C] text-white rounded-full font-bricolage text-xs uppercase tracking-[0.15em] font-semibold hover:bg-[#C07A5A] transition-colors cursor-pointer"
+        <motion.div layout className="grid grid-cols-2 xl:grid-cols-3 gap-x-3 gap-y-4 sm:gap-5 xl:gap-6">
+          <AnimatePresence mode="popLayout">
+            {filteredStays.length > 0 ? (
+              filteredStays.slice(0, visibleCount).map((s, i) => (
+                <motion.div
+                  key={s.id}
+                  layout
+                  initial={{ opacity: 0, y: 30 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.2 } }}
+                  transition={{ duration: 0.7, delay: Math.min(i % PAGE, 8) * 0.06, ease: EASE }}
+                  className="h-full"
+                >
+                  <StayCard
+                    title={s.title}
+                    imageUrl={s.imageUrl}
+                    images={s.images}
+                    area={s.area}
+                    bed={s.bed}
+                    guests={s.guests}
+                    href={`/stays/${s.id}`}
+                    pricePerNight={s.pricePerNight}
+                    location={s.location}
+                    amenities={s.amenities}
+                    className="h-full"
+                  />
+                </motion.div>
+              ))
+            ) : (
+              <motion.div
+                key="empty"
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="col-span-full rounded-[24px] border border-dashed border-[var(--color-line)] bg-[var(--color-sand)]/60 py-20 px-6 text-center"
               >
-                Clear all filters
-              </button>
-            </div>
+                <span className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-white text-[var(--color-papaya)]">
+                  <SearchX className="w-6 h-6" strokeWidth={1.6} />
+                </span>
+                <p className="font-display text-[26px] text-[var(--color-ink)] mb-2">
+                  No stays match your <em className="text-[var(--color-papaya)]">criteria</em>
+                </p>
+                <p className="pp-lead !text-[15px] mb-7 max-w-sm mx-auto">
+                  Try adjusting your filters to find your perfect stay.
+                </p>
+                <button onClick={handleClearFilters} className="pp-btn pp-btn--dark">
+                  Clear all filters
+                </button>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </motion.div>
+
+        {filteredStays.length > visibleCount && (
+          <div className="mt-10 sm:mt-14 flex flex-col items-center gap-3">
+            <p className="font-sans text-[13px] text-[var(--color-muted)]">
+              Showing {Math.min(visibleCount, filteredStays.length)} of {filteredStays.length} stays
+            </p>
+            <button
+              type="button"
+              onClick={() => setVisibleCount((n) => n + PAGE)}
+              className="pp-btn pp-btn--dark"
+            >
+              Show more stays
+            </button>
           </div>
         )}
       </div>

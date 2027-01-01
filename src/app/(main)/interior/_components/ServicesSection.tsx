@@ -1,77 +1,83 @@
-import Container from "@/components/Container";
-import Reveal from "@/components/ui/Reveal";
+"use client";
 
-const SERVICES = [
-  { num: "01", label: "Complete Project Realisation" },
-  { num: "02", label: "Furnishing & Spatial Composition" },
-  { num: "03", label: "Off-Site Project Oversight" },
-  { num: "04", label: "Remote Design Framework" },
-  { num: "05", label: "Private Design Advisory" },
-  { num: "06", label: "Final Styling & Calibration" },
-];
+import Image from "next/image";
+import { motion } from "motion/react";
+import { ArrowUpRight, Layers, Sofa, ClipboardCheck, MonitorSmartphone, MessagesSquare, Sparkles } from "lucide-react";
+import SectionHeading, { MaskedHeading } from "@/components/ui/SectionHeading";
+import { isPreOptimizedMedia } from "@/lib/media-url";
+import { SERVICE_EVENT } from "@/lib/interiorText";
 
-// Pair into rows of 2
-const ROWS = SERVICES.reduce<(typeof SERVICES)[]>((acc, s, i) => {
-  if (i % 2 === 0) acc.push([s]);
-  else acc[acc.length - 1].push(s);
-  return acc;
-}, []);
+const EASE = [0.22, 1, 0.36, 1] as const;
+const ICONS = [Layers, Sofa, ClipboardCheck, MonitorSmartphone, MessagesSquare, Sparkles];
 
-export default function ServicesSection() {
+export default function ServicesSection({ c }: { c: Record<string, string> }) {
+  const services = ICONS.map((Icon, i) => ({ Icon, title: (c[`service${i + 1}`] ?? "").trim() })).filter((s) => s.title);
+  const photo = c.image || "/images/palm-terrace.png";
+
   return (
-    <section className="bg-white py-12 sm:py-16 md:py-20">
-      <Container>
-        <div className="h-px bg-neutral-200 mb-8 md:mb-12" />
-
-        {/* Main row */}
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_2.5fr] gap-12 lg:gap-20">
-
-          {/* Left — label */}
-          <Reveal>
-            <h2
-              className="font-playfair italic font-normal text-[#16323C] mb-5"
-              style={{ fontSize: "clamp(1.6rem, 2.5vw, 2.2rem)" }}
-            >
-              Services
-            </h2>
-            <p className="font-bricolage text-[11px] uppercase tracking-[0.14em] font-semibold text-[#C07A5A]">
-              Defined Offerings. Singular Intent.
-            </p>
-          </Reveal>
-
-          {/* Right — numbered 2-col grid */}
-          <div>
-            {ROWS.map((row, ri) => (
-              <Reveal key={ri} delay={ri * 0.07}>
-                <div className="grid grid-cols-2 gap-x-8 py-5 border-b border-neutral-200 first:border-t border-neutral-200">
-                  {row.map((s) => (
-                    <div key={s.num} className="flex items-baseline gap-4">
-                      <span className="font-bricolage text-[11px] text-neutral-400 shrink-0 w-5">{s.num}</span>
-                      <span
-                        className="font-playfair font-medium text-[#16323C]"
-                        style={{ fontSize: "clamp(1rem, 1.4vw, 1.2rem)" }}
-                      >
-                        {s.label}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </Reveal>
-            ))}
-
-            {/* Closing quote */}
-            <Reveal delay={0.25}>
-              <p
-                className="font-playfair italic font-normal text-[#16323C] text-center mt-16 md:mt-20 leading-snug"
-                style={{ fontSize: "clamp(1.3rem, 2.2vw, 2rem)" }}
+    <section className="bg-[var(--color-sand)] pp-section">
+      <div className="pp-container grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16 items-stretch">
+        <div className="lg:col-span-7 lg:order-2 flex flex-col justify-center">
+          <SectionHeading title={c.heading || "*Services*"} description={c.description || undefined} className="mb-5 sm:mb-8" />
+          <ul className="border-t border-[var(--color-line)]">
+            {services.map(({ Icon, title }, i) => (
+              <motion.li
+                key={title}
+                initial={{ opacity: 0, y: 18 }}
+                data-pp-no-rv
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: "-6%" }}
+                transition={{ duration: 0.8, delay: i * 0.06, ease: EASE }}
+                className="border-b border-[var(--color-line)]"
               >
-                Every engagement is guided by the same objective: a space that feels inevitable.
-              </p>
-            </Reveal>
-          </div>
-
+                <a
+                  href="#enquire"
+                  aria-label={`Enquire about ${title}`}
+                  onClick={() => window.dispatchEvent(new CustomEvent(SERVICE_EVENT, { detail: title }))}
+                  className="group flex items-center gap-4 sm:gap-6 py-4 sm:py-5"
+                >
+                  <Icon className="h-6 w-6 shrink-0 text-[var(--color-papaya)]" strokeWidth={1.4} />
+                  <span className="min-w-0 flex-1 font-display text-[19px] sm:text-[clamp(1.35rem,1.9vw,1.7rem)] leading-snug text-[var(--color-ink)] transition-[transform,color] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-2 group-hover:text-[var(--color-papaya)]">
+                    {title}
+                  </span>
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[var(--color-line)] text-[var(--color-ink)] transition-all duration-500 group-hover:rotate-45 group-hover:border-transparent group-hover:bg-[var(--color-papaya)] group-hover:text-white">
+                    <ArrowUpRight className="h-4 w-4" />
+                  </span>
+                </a>
+              </motion.li>
+            ))}
+          </ul>
         </div>
-      </Container>
+
+        <motion.div
+          initial={{ clipPath: "inset(10% 10% 10% 10% round 28px)" }}
+          data-pp-no-rv
+          whileInView={{ clipPath: "inset(0% 0% 0% 0% round 28px)" }}
+          viewport={{ once: true, margin: "-10%" }}
+          transition={{ duration: 1.3, ease: EASE }}
+          className="relative isolate lg:col-span-5 lg:order-1 flex min-h-[400px] sm:min-h-[460px] lg:min-h-[600px] items-end overflow-hidden rounded-[24px] sm:rounded-[28px] bg-[var(--color-ink-deep)]"
+        >
+          <Image
+            src={photo}
+            alt=""
+            fill
+            sizes="(max-width: 1024px) 100vw, 40vw"
+            unoptimized={isPreOptimizedMedia(photo)}
+            className="-z-10 object-cover"
+          />
+          {c.closing && (
+            <>
+              <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-[rgba(14,35,43,0.92)] via-[rgba(14,35,43,0.35)] to-transparent" />
+              <MaskedHeading
+                as="h3"
+                text={c.closing}
+                onDark
+                className="pp-h3 !text-white !text-[clamp(1.5rem,2.2vw,2.1rem)] !leading-[1.25] p-6 sm:p-9"
+              />
+            </>
+          )}
+        </motion.div>
+      </div>
     </section>
   );
 }

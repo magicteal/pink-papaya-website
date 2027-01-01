@@ -34,7 +34,7 @@ async function forwardToSheet(
 }
 
 import connectToDatabase from "@/lib/mongodb";
-import { BrochureLead } from "@/lib/models/BrochureLead";
+import { Lead } from "@/lib/models/Lead";
 
 const str = z.string().max(5000);
 
@@ -116,25 +116,17 @@ export async function POST(req: Request) {
 
     let delivered = false;
 
-    // If brochure request, persist lead in MongoDB
-    if (formType === "brochure") {
-      try {
-        await connectToDatabase();
-        await BrochureLead.create({
-          name,
-          email,
-          phone: (data.phone || "").trim(),
-          stayId: (data.stayId || "").trim(),
-          stayTitle: (data.stayTitle || "").trim(),
-          location: (data.location || "").trim(),
-          brochureUrl: (data.brochureUrl || "").trim(),
-          travelDates: (data.travelDates || "").trim(),
-          message: (data.message || "").trim(),
-        });
-        delivered = true;
-      } catch (e: any) {
-        logger.error("Brochure lead database insert failed", { error: e?.message });
+    // Every submission is saved, so it shows on the admin Leads page even when email is not set up.
+    try {
+      await connectToDatabase();
+      const clean: Record<string, string> = {};
+      for (const [k, v] of Object.entries(data)) {
+        if (v != null && String(v).trim() !== "") clean[k] = String(v).trim();
       }
+      await Lead.create({ formType, name, email, phone: (data.phone || "").trim(), data: clean });
+      delivered = true;
+    } catch (e: any) {
+      logger.error("Lead database insert failed", { formType, error: e?.message });
     }
 
     const sheetUrl = formType === "partner" ? env.PARTNER_SHEET_WEBHOOK_URL : undefined;
@@ -167,7 +159,7 @@ export async function POST(req: Request) {
     }
 
     if (!delivered) {
-      if (!sheetUrl && !mailReady && formType !== "brochure") {
+      if (!sheetUrl && !mailReady) {
         logger.error("Contact form received but no delivery channel is configured", { formType });
         return NextResponse.json(
           { error: "Submissions are not configured. Please try again later." },

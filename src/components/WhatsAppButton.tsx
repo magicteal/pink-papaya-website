@@ -5,7 +5,7 @@ export default function WhatsAppButton() {
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Chat on WhatsApp"
-      className="fixed bottom-6 right-6 z-50 flex items-center justify-center w-14 h-14 rounded-full shadow-[0_4px_20px_rgba(0,0,0,0.18)] transition-transform duration-200 hover:scale-110 active:scale-95"
+      className="fixed bottom-5 right-4 sm:bottom-6 sm:right-6 z-50 flex items-center justify-center w-12 h-12 sm:w-14 sm:h-14 rounded-full shadow-[0_4px_20px_rgba(0,0,0,0.18)] transition-[transform,bottom] duration-300 hover:scale-110 active:scale-95 max-lg:[html[data-pp-bar]_&]:bottom-[88px] max-sm:[html[data-pp-sheet]_&]:hidden"
       style={{ backgroundColor: "#25D366" }}
     >
       <svg

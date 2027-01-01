@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
+import { AnimatePresence, motion, useInView } from "motion/react";
+import SectionHeading from "@/components/ui/SectionHeading";
 import Image from "next/image";
 import { stays as staysData, stayCategories } from "@/data/stays";
 
@@ -52,8 +53,10 @@ const CATEGORY_DESCRIPTIONS: Record<string, string> = {
     "Cozy hideaways with private jacuzzis perfect for two",
 };
 
+const EASE = [0.22, 1, 0.36, 1] as const;
+const AUTO_ADVANCE_MS = 6000;
+
 export default function RoomsAndStay({ content }: { content?: any }) {
-  const router = useRouter();
   const categories = stayCategories.slice(0, 4).map((c, idx) => ({
     ...c,
     name: content?.[`title${idx + 1}`] || CATEGORY_DISPLAY_NAMES[c.id] || c.name,
@@ -62,8 +65,9 @@ export default function RoomsAndStay({ content }: { content?: any }) {
   }));
 
   const [activeIndex, setActiveIndex] = React.useState(0);
-  const [prevBgUrl, setPrevBgUrl] = React.useState<string | null>(null);
-  const [showNew, setShowNew] = React.useState(true);
+  const [paused, setPaused] = React.useState(false);
+  const sectionRef = React.useRef<HTMLElement>(null);
+  const inView = useInView(sectionRef, { margin: "-20%" });
 
   function getBgImage(idx: number) {
     const catId = categories[idx].id;
@@ -81,154 +85,144 @@ export default function RoomsAndStay({ content }: { content?: any }) {
     ) {
       return customImage;
     }
-
     const meta = CATEGORY_META[catId];
     if (meta) return meta.bg;
-
     const s = staysData.find((s) => s.category === catId);
     return s?.imageUrl || "";
   }
 
-  const activeBg = getBgImage(activeIndex);
-  const activeMeta = CATEGORY_META[categories[activeIndex].id];
-  const activeTagline = activeMeta?.tagline || "Sempre";
-  const activeLink =
-    activeMeta?.link || `/stays?category=${categories[activeIndex].id}`;
-  const isExternalLink = activeLink.startsWith("http");
+  // Auto-advance while visible; pause on hover/focus so nobody loses their place.
+  React.useEffect(() => {
+    if (paused || !inView) return;
+    const t = setTimeout(
+      () => setActiveIndex((i) => (i + 1) % categories.length),
+      AUTO_ADVANCE_MS
+    );
+    return () => clearTimeout(t);
+  }, [activeIndex, paused, inView, categories.length]);
 
-  function handleSelect(idx: number) {
-    if (idx === activeIndex) return;
-    setPrevBgUrl(getBgImage(activeIndex));
-    setShowNew(false);
-    setActiveIndex(idx);
-    requestAnimationFrame(() => {
-      setTimeout(() => setShowNew(true), 10);
-    });
-    setTimeout(() => setPrevBgUrl(null), 600);
-  }
+  const activeBg = getBgImage(activeIndex);
+
+  const heading =
+    content?.heading &&
+    content.heading !== "Experience the comfort." &&
+    content.heading !== "Experience the\ncomfort."
+      ? content.heading
+      : "Curated *collections*";
+  const description =
+    content?.description && content.description.trim() !== ""
+      ? content.description
+      : "Thoughtfully chosen stays, for every kind of getaway";
 
   return (
-    <section className="w-full bg-white overflow-hidden">
-      <div className="grid grid-cols-1 lg:grid-cols-2 min-h-[500px] sm:min-h-[560px] lg:min-h-[600px] xl:min-h-[640px]">
-        {/* Left Column: Clean White Content */}
-        <div className="flex flex-col justify-center px-5 sm:px-10 md:px-14 lg:px-16 xl:px-24 py-8 sm:py-12 lg:py-16 max-w-2xl mx-auto lg:mx-0 w-full">
-          {/* Main Heading: "Curated collections" */}
-          <h2 className="font-playfair italic font-normal text-[#16323C] text-[30px] sm:text-[40px] md:text-[48px] lg:text-[54px] leading-tight tracking-tight mb-2 sm:mb-3">
-            {content?.heading &&
-            content.heading !== "Experience the comfort." &&
-            content.heading !== "Experience the\ncomfort."
-              ? content.heading
-              : "Curated collections"}
-          </h2>
-          <p className="text-[#16323C]/70 text-[14px] sm:text-[16px] font-bricolage font-normal leading-relaxed mb-6 sm:mb-8 lg:mb-9">
-            {content?.description && content.description.trim() !== ""
-              ? content.description
-              : "Thoughtfully chosen stays, for every kind of getaway"}
-          </p>
+    <section
+      ref={sectionRef}
+      className="bg-white pp-section"
+      // Pause only for a real mouse hover or keyboard focus; a tap on a phone must not stop the timer.
+      onPointerEnter={(e) => e.pointerType === "mouse" && setPaused(true)}
+      onPointerLeave={(e) => e.pointerType === "mouse" && setPaused(false)}
+      onFocusCapture={(e) => (e.target as HTMLElement).matches?.(":focus-visible") && setPaused(true)}
+      onBlurCapture={() => setPaused(false)}
+    >
+      <div className="pp-container grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-10 lg:gap-16 xl:gap-20 items-center">
+        {/* Copy + list */}
+        <div className="lg:col-span-5">
+          <SectionHeading title={heading} description={description} className="mb-5 sm:mb-10" />
 
-          {/* Categories Accordion */}
-          <div className="space-y-5 sm:space-y-6">
+          <ul className="border-t border-[var(--color-line)]">
             {categories.map((c, idx) => {
               const selected = idx === activeIndex;
-
               return (
-                <div key={c.id}>
-                  {selected ? (
-                    <div className="animate-in fade-in duration-300">
-                      {/* Active Title without Dash Line */}
-                      <div className="mb-2.5">
-                        <span className="font-playfair italic text-[#C07A5A] text-2xl sm:text-[26px] md:text-[28px] font-normal tracking-normal leading-none">
-                          {c.name}
-                        </span>
-                      </div>
-
-                      {/* Description aligned flush */}
-                      <div>
-                        <p className="text-[#16323C]/75 text-[14px] sm:text-[15px] font-bricolage font-normal leading-relaxed max-w-[380px] sm:max-w-[420px]">
-                          {c.description}
-                        </p>
-                      </div>
-                    </div>
-                  ) : (
-                    /* Inactive Title aligned flush */
-                    <div
-                      role="button"
-                      tabIndex={0}
-                      onClick={() => handleSelect(idx)}
-                      onKeyDown={(e) =>
-                        (e.key === "Enter" || e.key === " ") && handleSelect(idx)
-                      }
-                      className="py-1.5 sm:py-2 group cursor-pointer transition-colors"
-                    >
-                      <span className="font-playfair text-[#16323C]/60 group-hover:text-[#16323C] text-xl sm:text-[22px] md:text-[24px] font-normal tracking-normal transition-colors duration-200">
+                <li key={c.id} className="relative border-b border-[var(--color-line)]">
+                  <button
+                    type="button"
+                    onClick={() => setActiveIndex(idx)}
+                    aria-expanded={selected}
+                    className="group w-full flex items-baseline gap-5 py-4 sm:py-6 text-left cursor-pointer"
+                  >
+                    <span className="flex-1 min-w-0">
+                      <span
+                        className={`block font-display text-[23px] sm:text-[30px] leading-tight transition-all duration-500 ${
+                          selected
+                            ? "text-[var(--color-ink)] italic translate-x-1"
+                            : "text-[var(--color-ink)]/45 group-hover:text-[var(--color-ink)]/80"
+                        }`}
+                      >
                         {c.name}
                       </span>
-                    </div>
+                      <AnimatePresence initial={false}>
+                        {selected && (
+                          <motion.span
+                            initial={{ height: 0, opacity: 0 }}
+                            animate={{ height: "auto", opacity: 1 }}
+                            exit={{ height: 0, opacity: 0 }}
+                            transition={{ duration: 0.5, ease: EASE }}
+                            className="block overflow-hidden"
+                          >
+                            <span className="block pt-2.5 pl-1 font-sans text-[15px] leading-relaxed text-[var(--color-ink-soft)] max-w-md">
+                              {c.description}
+                            </span>
+                            {/* Phones: the collection's photo opens with its tab */}
+                            <span className="lg:hidden relative mt-4 mb-1 block aspect-[16/11] w-full overflow-hidden rounded-[18px] bg-[var(--color-ink-deep)]">
+                              <Image
+                                src={getBgImage(idx)}
+                                alt={c.name}
+                                fill
+                                sizes="90vw"
+                                quality={85}
+                                unoptimized
+                                className="object-cover object-center"
+                              />
+                            </span>
+                          </motion.span>
+                        )}
+                      </AnimatePresence>
+                    </span>
+                  </button>
+                  {/* progress line for the auto-advance */}
+                  {selected && (
+                    <motion.span
+                      key={`${activeIndex}-${paused}`}
+                      aria-hidden
+                      className="absolute left-0 -bottom-px h-px bg-[var(--color-papaya)] origin-left"
+                      initial={{ scaleX: 0 }}
+                      animate={{ scaleX: paused || !inView ? 0 : 1 }}
+                      transition={{ duration: paused || !inView ? 0.3 : AUTO_ADVANCE_MS / 1000, ease: "linear" }}
+                      style={{ width: "100%" }}
+                    />
                   )}
-                </div>
+                </li>
               );
             })}
-          </div>
+          </ul>
         </div>
 
-        {/* Right Column: Full-Height Image + Floating Glass Card */}
-        <div className="relative w-full h-[440px] sm:h-[500px] lg:h-auto min-h-full overflow-hidden bg-neutral-900">
-          {/* Previous image (fading out) */}
-          {prevBgUrl && (
-            <Image
-              src={prevBgUrl}
-              alt=""
-              fill
-              sizes="(max-width: 1024px) 100vw, 50vw"
-              quality={95}
-              unoptimized={true}
-              className={
-                "object-cover object-center transition-opacity duration-600 " +
-                (showNew ? "opacity-0" : "opacity-100")
-              }
-              priority
-            />
-          )}
+        {/* Image */}
+        <div className="hidden lg:block lg:col-span-7">
+          <div className="relative aspect-[4/3] sm:aspect-[5/4] lg:aspect-[1/1] xl:aspect-[6/5] w-full overflow-hidden rounded-[20px] sm:rounded-[28px] bg-[var(--color-ink-deep)]">
+            <AnimatePresence initial={false}>
+              <motion.div
+                key={activeBg}
+                initial={{ opacity: 0, scale: 1.08 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ opacity: { duration: 0.9, ease: EASE }, scale: { duration: 1.6, ease: EASE } }}
+                className="absolute inset-0"
+              >
+                <Image
+                  src={activeBg}
+                  alt={categories[activeIndex].name}
+                  fill
+                  sizes="(max-width: 1024px) 100vw, 58vw"
+                  quality={90}
+                  unoptimized
+                  className="object-cover object-center"
+                />
+              </motion.div>
+            </AnimatePresence>
+            <div aria-hidden className="absolute inset-0 pointer-events-none bg-gradient-to-t from-[rgba(14,35,43,0.18)] via-transparent to-transparent" />
 
-          {/* Active image */}
-          <Image
-            src={activeBg}
-            alt={categories[activeIndex].name}
-            fill
-            sizes="(max-width: 1024px) 100vw, 50vw"
-            quality={95}
-            unoptimized={true}
-            className={
-              "object-cover object-center transition-opacity duration-600 " +
-              (showNew ? "opacity-100" : "opacity-0")
-            }
-            priority
-          />
-
-          {/* Subtle soft gradient at bottom for card readability */}
-          <div
-            aria-hidden
-            className="absolute inset-0 pointer-events-none"
-            style={{
-              background:
-                "linear-gradient(to top, rgba(0, 0, 0, 0.3) 0%, transparent 45%)",
-            }}
-          />
-
-          {/* Floating Glass Card (bottom-right/center) */}
-          <a
-            href={activeLink}
-            target={isExternalLink ? "_blank" : undefined}
-            rel={isExternalLink ? "noopener noreferrer" : undefined}
-            className="absolute bottom-6 sm:bottom-8 right-4 sm:right-8 md:right-10 left-4 sm:left-auto min-w-0 sm:min-w-[300px] max-w-[400px] bg-black/30 hover:bg-black/45 backdrop-blur-md border border-white/25 rounded-2xl p-4 sm:p-6 text-left transition-all duration-300 cursor-pointer group shadow-[0_12px_36px_rgba(0,0,0,0.3)] block"
-          >
-            <p className="text-white/80 text-[10px] sm:text-[11px] font-bricolage font-semibold uppercase tracking-[0.18em] mb-1.5 sm:mb-2">
-              FEATURED PROPERTY
-            </p>
-            <h3 className="font-playfair italic font-normal text-white text-xl sm:text-[24px] md:text-[28px] tracking-wide group-hover:text-white/95 transition-colors">
-              {activeTagline}
-            </h3>
-          </a>
+          </div>
         </div>
       </div>
     </section>

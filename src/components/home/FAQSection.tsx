@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import Link from "next/link";
 import Reveal from "@/components/ui/Reveal";
-import { Plus } from "lucide-react";
-import { cn } from "@/utils/utils";
+import { ArrowRight } from "lucide-react";
+import SectionHeading from "@/components/ui/SectionHeading";
+import FaqAccordion from "@/components/ui/FaqAccordion";
 
 const DEFAULT_FAQS = [
   {
@@ -29,90 +30,38 @@ const DEFAULT_FAQS = [
   },
 ];
 
-export default function FAQSection({ content }: { content?: any }) {
-  // First item open by default matching mockup
-  const [openIdx, setOpenIdx] = useState<number | null>(0);
-
-  const subtitle =
-    content?.subtitle ||
-    content?.description ||
-    "Everything you need to know about preparing for your serene getaway with Pink Papaya Stays.";
+export default function FAQSection({ content }: { content?: Record<string, string> }) {
+  const heading = content?.heading || "Frequently asked *questions*";
+  const subtitle = content?.subtitle ?? "Quick answers to common questions about staying at Pink Papaya.";
   const ctaLabel = content?.ctaLabel || "CONTACT CONCIERGE";
   const ctaHref = content?.ctaHref || "/contact";
 
-  const faqs = content?.faqs?.length ? content.faqs : DEFAULT_FAQS;
+  // Questions 1–6 from the CMS; a blank question is hidden.
+  const fromCms = content
+    ? [1, 2, 3, 4, 5, 6]
+        .map((n) => ({ question: (content[`q${n}`] ?? "").trim(), answer: content[`a${n}`] ?? "" }))
+        .filter((f) => f.question)
+    : [];
+  const faqs = content ? fromCms : DEFAULT_FAQS;
 
   return (
-    <section className="py-8 sm:py-12 md:py-14 bg-white border-t border-neutral-100/80">
-      <div className="w-[90%] mx-auto max-w-[1400px]">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16 items-start">
-          {/* Left Column: Heading & Description */}
-          <div className="lg:col-span-5 xl:col-span-5 lg:sticky lg:top-28">
-            <Reveal>
-              <h2 className="font-playfair italic font-normal text-3xl sm:text-4xl md:text-[42px] lg:text-[46px] text-[#16323C] leading-[1.08] tracking-tight">
-                Frequently Asked
-                <br />
-                Questions
-              </h2>
-              <p className="mt-3.5 text-xs sm:text-[13px] md:text-sm font-bricolage text-[#16323C]/70 font-normal leading-relaxed max-w-xs">
-                Quick answers to common questions about staying at Pink Papaya.
-              </p>
-            </Reveal>
-          </div>
+    <section className="bg-[var(--color-sand)] pp-section">
+      <div className="pp-container grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16">
+        <div className="lg:col-span-5 lg:sticky lg:top-28 self-start">
+          <SectionHeading
+            title={heading}
+            description={subtitle || undefined}
+          />
+          <Reveal y={12} delay={0.3}>
+            <Link href={ctaHref} className="pp-btn pp-btn--dark mt-8">
+              {ctaLabel}
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </Reveal>
+        </div>
 
-          {/* Right Column: Accordion List */}
-          <div className="lg:col-span-7 xl:col-span-7">
-            <Reveal>
-              <div className="border-t border-neutral-100 divide-y divide-neutral-100">
-                {faqs.map((faq: any, idx: number) => {
-                  const isOpen = openIdx === idx;
-                  return (
-                    <div key={idx} className="py-4 sm:py-5 font-bricolage">
-                      <button
-                        type="button"
-                        onClick={() => setOpenIdx(isOpen ? null : idx)}
-                        aria-expanded={isOpen}
-                        className="w-full flex items-center justify-between gap-6 text-left group cursor-pointer"
-                      >
-                        <h3 className="text-[14px] sm:text-[15px] md:text-[16px] font-medium text-[#16323C] leading-snug transition-colors duration-200 group-hover:text-[#C07A5A]">
-                          {faq.question}
-                        </h3>
-                        <span
-                          className={cn(
-                            "shrink-0 flex h-6.5 w-6.5 items-center justify-center rounded-full border border-neutral-200/90 text-neutral-400 bg-white transition-all duration-200 group-hover:border-neutral-400 group-hover:text-neutral-700",
-                            isOpen && "bg-[#16323C] border-[#16323C] text-white group-hover:bg-[#16323C] group-hover:text-white"
-                          )}
-                        >
-                          <Plus
-                            className={cn(
-                              "w-3.5 h-3.5 transition-transform duration-300 ease-out stroke-[1.5]",
-                              isOpen ? "rotate-45" : "rotate-0"
-                            )}
-                          />
-                        </span>
-                      </button>
-
-                      {/* Animated Accordion Content */}
-                      <div
-                        className={cn(
-                          "grid transition-all duration-300 ease-in-out",
-                          isOpen
-                            ? "grid-rows-[1fr] opacity-100 mt-3"
-                            : "grid-rows-[0fr] opacity-0 mt-0 pointer-events-none"
-                        )}
-                      >
-                        <div className="overflow-hidden">
-                          <p className="font-bricolage text-[13px] sm:text-[13.5px] md:text-sm text-[#16323C]/75 leading-[1.75] pr-6 sm:pr-12">
-                            {faq.answer}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </Reveal>
-          </div>
+        <div className="lg:col-span-7">
+          <FaqAccordion faqs={faqs} />
         </div>
       </div>
     </section>

@@ -1,15 +1,14 @@
-import { MetadataRoute } from 'next';
-import { env } from '@/lib/env';
+import { MetadataRoute } from "next";
+import { SITE_URL } from "@/lib/seo";
 
 export default function robots(): MetadataRoute.Robots {
-  const baseUrl = env.NEXT_PUBLIC_SITE_URL || 'https://pinkpapayastays.com';
-
   return {
     rules: {
-      userAgent: '*',
-      allow: '/',
-      disallow: ['/admin/', '/api/', '/login'],
+      userAgent: "*",
+      allow: "/",
+      disallow: ["/admin", "/cms", "/api/", "/login", "/coming-soon"],
     },
-    sitemap: `${baseUrl}/sitemap.xml`,
+    sitemap: `${SITE_URL}/sitemap.xml`,
+    host: SITE_URL,
   };
 }

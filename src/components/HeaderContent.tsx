@@ -1,6 +1,10 @@
+"use client";
+
 import * as React from "react";
+import { motion } from "motion/react";
 import { cn } from "@/utils/utils";
 import { Button } from "@/components/ui/button";
+import { MaskedHeading, accentLast } from "@/components/ui/SectionHeading";
 
 type Align = "left" | "center" | "right";
 type ButtonPlacement = "left" | "right" | "below";
@@ -23,6 +27,7 @@ export interface HeaderContentProps {
   tone?: Tone;
   titleSize?: TitleSize;
   titleClass?: string;
+  /** Eyebrow labels were retired from the design system; kept for API compatibility. */
   subTitle?: string;
   subTitleClass?: string;
   subTitlePosition?: "above" | "below";
@@ -40,7 +45,11 @@ export interface HeaderContentProps {
     | "outlineBlack"
     | "accent";
   showCta?: boolean;
+  /** h1 for page heroes (default), h2 for in-page sections. */
+  as?: "h1" | "h2";
 }
+
+const EASE = [0.22, 1, 0.36, 1] as const;
 
 export default function HeroContent({
   title,
@@ -53,13 +62,11 @@ export default function HeroContent({
   tone = "light",
   titleSize = "lg",
   titleClass,
-  subTitle,
-  subTitleClass,
-  subTitlePosition = "above",
   descriptionClass,
   ctaSize = "lg",
   ctaVariant = "default",
   showCta = true,
+  as = "h1",
 }: HeaderContentProps) {
   const alignClass =
     align === "left"
@@ -69,89 +76,66 @@ export default function HeroContent({
       : "items-center text-center";
 
   const titleSizeClass = {
-    sm: "text-[30px] sm:text-[38px] md:text-[46px] leading-[1.08]",
-    md: "text-[38px] sm:text-[52px] md:text-[62px] leading-[1.06]",
-    lg: "text-[40px] sm:text-[56px] md:text-[72px] lg:text-[88px] leading-[1.04]",
+    sm: "pp-h2",
+    md: "pp-h2 md:!text-[clamp(2.6rem,5vw,4.4rem)]",
+    lg: "pp-display",
   }[titleSize];
 
-  const textColor = tone === "dark" ? "text-white" : "text-[#16323C]";
-  const subTextColor = tone === "dark" ? "text-white/80" : "text-[#16323C]/75";
-
+  const dark = tone === "dark";
   const descPad = descriptionPadding
     ? `${descriptionPadding.top ?? ""} ${descriptionPadding.right ?? ""} ${descriptionPadding.bottom ?? ""} ${descriptionPadding.left ?? ""}`.trim()
     : "";
 
-  const buttonRow = (
-    <div
-      className={cn(
-        "mt-6 sm:mt-8 flex w-full gap-3 sm:gap-4",
-        buttonPlacement === "left" && "justify-start",
-        buttonPlacement === "right" && "justify-end",
-        buttonPlacement === "below" &&
-          (align === "left"
-            ? "justify-start"
-            : align === "right"
-            ? "justify-end"
-            : "justify-center")
-      )}
-    >
-      <Button
-        className="w-fit sm:w-auto font-bricolage uppercase tracking-[0.14em]"
-        size={ctaSize}
-        variant={ctaVariant}
-        onClick={onCtaClick}
-      >
-        {ctaLabel}
-      </Button>
-    </div>
-  );
-
-  const subTitleEl = subTitle ? (
-    <p
-      className={cn(
-        subTitlePosition === "above"
-          ? cn(
-              "font-bricolage text-[11px] uppercase tracking-[0.16em] font-semibold mb-4",
-              tone === "dark" ? "text-white/60" : "text-[#C07A5A]"
-            )
-          : cn(
-              "font-playfair italic text-[18px] font-normal mt-3",
-              tone === "dark" ? "text-white/80" : "text-[#C07A5A]"
-            ),
-        subTitleClass
-      )}
-    >
-      {subTitle}
-    </p>
-  ) : null;
-
   return (
     <div className={cn("flex flex-col", alignClass)}>
-      {subTitlePosition === "above" && subTitleEl}
-      <h1
-        className={cn(
-          "font-playfair italic font-normal tracking-tight max-w-full",
-          textColor,
-          titleSizeClass,
-          titleClass
-        )}
-      >
-        {title}
-      </h1>
-      {subTitlePosition === "below" && subTitleEl}
+      <MaskedHeading
+        as={as}
+        text={accentLast(title)}
+        onDark={dark}
+        animateOnMount={as === "h1"}
+        delay={as === "h1" ? 0.15 : 0}
+        className={cn("max-w-full", titleSizeClass, dark ? "!text-white" : "text-[var(--color-ink)]", titleClass)}
+      />
       {description && (
-        <p
+        <motion.p
+          initial={{ opacity: 0, y: 14 }}
+          {...(as === "h1"
+            ? { animate: { opacity: 1, y: 0 } }
+            : { whileInView: { opacity: 1, y: 0 }, viewport: { once: true, margin: "-10%" } })}
+          transition={{ duration: 0.9, delay: 0.45, ease: EASE }}
           className={cn(
-            "mt-4 sm:mt-5 max-w-prose text-sm sm:text-base md:text-[1.05rem] font-bricolage leading-relaxed",
-            subTextColor,
+            "pp-lead mt-5 sm:mt-6 max-w-2xl",
+            dark && "!text-white/80",
             descPad,
             descriptionClass
           )}
         >
           {description}
-        </p>
+        </motion.p>
       )}
-      {showCta ? buttonRow : null}
+      {showCta ? (
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.8, delay: 0.6, ease: EASE }}
+          className={cn(
+            "mt-8 flex w-full gap-3 sm:gap-4",
+            buttonPlacement === "left" && "justify-start",
+            buttonPlacement === "right" && "justify-end",
+            buttonPlacement === "below" &&
+              (align === "left" ? "justify-start" : align === "right" ? "justify-end" : "justify-center")
+          )}
+        >
+          <Button
+            className="w-fit sm:w-auto font-sans uppercase tracking-[0.14em]"
+            size={ctaSize}
+            variant={ctaVariant}
+            onClick={onCtaClick}
+          >
+            {ctaLabel}
+          </Button>
+        </motion.div>
+      ) : null}
     </div>
   );
 }

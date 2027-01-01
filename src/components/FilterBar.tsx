@@ -1,108 +1,58 @@
 "use client";
 
-import { useState } from "react";
-import { ChevronDown, SlidersHorizontal, X } from "lucide-react";
+import { SlidersHorizontal, Check, X } from "lucide-react";
 import { cn } from "@/utils/utils";
 
 type PropertyType = { id: string; name: string };
 type Location = { id: string; name: string };
 type Collection = { id: string; name: string };
 
+/** Bedroom choices shown as chips; the last one means that many or more. */
+export const BHK_MAX = 5;
+const BHK_OPTIONS = [1, 2, 3, 4, BHK_MAX];
+
 type FilterBarProps = {
   propertyTypes: PropertyType[];
   locations: Location[];
   collections: Collection[];
   selectedPropertyType: string;
-  selectedBedrooms: number;
+  /** Selected bedroom counts (BHK); 5 means 5 or more. */
+  selectedBhk: number[];
   selectedLocations: string[];
   selectedCollections: string[];
   onPropertyTypeChange: (id: string) => void;
-  onBedroomsChange: (val: number) => void;
+  onBhkChange: (vals: number[]) => void;
   onLocationsChange: (ids: string[]) => void;
   onCollectionsChange: (ids: string[]) => void;
   onClearFilters: () => void;
+  /** When given (the mobile sheet), a close button shows in the header. */
+  onClose?: () => void;
   className?: string;
 };
 
-const BEDROOM_OPTIONS = [
-  { label: "Any", value: 1 },
-  { label: "2+ BHK", value: 2 },
-  { label: "3+ BHK", value: 3 },
-  { label: "4+ BHK", value: 4 },
-];
 
-const REGION_IDS = new Set(["north-goa", "south-goa"]);
-
-function FilterSection({
-  title,
-  activeCount = 0,
-  defaultOpen = true,
-  children,
-}: {
-  title: string;
-  activeCount?: number;
-  defaultOpen?: boolean;
-  children: React.ReactNode;
-}) {
-  const [open, setOpen] = useState(defaultOpen);
-
-  return (
-    <div className="border-t border-neutral-200/80 py-4 first:border-t-0 first:pt-0 last:pb-0">
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        className="w-full flex items-center justify-between text-left group cursor-pointer"
-        aria-expanded={open}
-      >
-        <span className="flex items-center gap-2">
-          <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#16323C] font-bricolage">
-            {title}
-          </span>
-          {activeCount > 0 && (
-            <span className="inline-flex items-center justify-center h-4 min-w-4 px-1.5 rounded-full bg-[#C07A5A] text-white text-[10px] font-bold font-bricolage">
-              {activeCount}
-            </span>
-          )}
-        </span>
-        <ChevronDown
-          className={cn(
-            "w-4 h-4 text-neutral-400 group-hover:text-[#16323C] transition-transform duration-200",
-            open ? "rotate-180" : "rotate-0"
-          )}
-        />
-      </button>
-      {open && <div className="mt-3.5">{children}</div>}
-    </div>
-  );
-}
 
 export default function FilterBar({
   propertyTypes,
   locations,
   collections,
   selectedPropertyType,
-  selectedBedrooms,
+  selectedBhk,
   selectedLocations,
   selectedCollections,
   onPropertyTypeChange,
-  onBedroomsChange,
+  onBhkChange,
   onLocationsChange,
   onCollectionsChange,
   onClearFilters,
+  onClose,
   className,
 }: FilterBarProps) {
-  const isPropertyTypeActive =
-    Boolean(selectedPropertyType) && selectedPropertyType !== "all-homes";
-
-  const activeCount = [
-    isPropertyTypeActive,
-    selectedBedrooms > 1,
-    selectedLocations.length > 0,
-    selectedCollections.length > 0,
-  ].filter(Boolean).length;
-
-  const regionLocations = locations.filter((l) => REGION_IDS.has(l.id.toLowerCase()));
-  const neighborhoodLocations = locations.filter((l) => !REGION_IDS.has(l.id.toLowerCase()));
+  const hasActive =
+    (selectedPropertyType && selectedPropertyType !== "all-homes") ||
+    selectedBhk.length > 0 ||
+    selectedLocations.length > 0 ||
+    selectedCollections.length > 0;
 
   function toggleLocation(id: string) {
     onLocationsChange(
@@ -121,227 +71,151 @@ export default function FilterBar({
   }
 
   return (
-    <div
-      className={cn(
-        "rounded-2xl border border-neutral-200/90 bg-[#FDFAF6]/75 p-5 shadow-[0_1px_3px_rgba(22,50,60,0.04)]",
-        className
-      )}
-    >
-      {/* Header */}
-      <div className="flex items-center justify-between pb-4 mb-4 border-b border-neutral-200/80">
-        <div className="flex items-center gap-2">
-          <SlidersHorizontal className="w-4 h-4 text-[#16323C]" strokeWidth={2} />
-          <span className="font-semibold text-[15px] text-[#16323C] font-bricolage">
-            Filters
-          </span>
-          {activeCount > 0 && (
-            <span className="inline-flex items-center justify-center h-5 min-w-5 px-1.5 rounded-full bg-[#16323C] text-white text-[10px] font-bold font-bricolage">
-              {activeCount}
-            </span>
+    <div className={cn("flex min-h-0 flex-col rounded-[22px] border border-[var(--color-line)] bg-white font-sans overflow-hidden", className)}>
+      <div className="flex shrink-0 items-center justify-between border-b border-[var(--color-line)] px-6 py-4">
+        <div className="flex items-center gap-2.5">
+          <SlidersHorizontal className="w-[18px] h-[18px] text-[var(--color-papaya)]" strokeWidth={1.6} />
+          <span className="font-display text-[21px] text-[var(--color-ink)]">Filters</span>
+        </div>
+        <div className="flex items-center gap-3">
+          {hasActive && (
+            <button
+              onClick={onClearFilters}
+              className="pp-link !text-[11px] !text-[var(--color-papaya)] cursor-pointer"
+            >
+              Clear all
+            </button>
+          )}
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close filters"
+              className="-mr-2 flex h-10 w-10 items-center justify-center rounded-full text-[var(--color-ink)] hover:bg-[var(--color-sand)] cursor-pointer"
+            >
+              <X className="h-5 w-5" strokeWidth={1.6} />
+            </button>
           )}
         </div>
-        {activeCount > 0 && (
-          <button
-            type="button"
-            onClick={onClearFilters}
-            className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-[#C07A5A] hover:text-[#9E3B09] transition-colors font-bricolage cursor-pointer"
-          >
-            <X className="w-3 h-3" />
-            Clear all
-          </button>
-        )}
       </div>
 
-      {/* Property Type */}
-      <FilterSection title="Property Type" activeCount={isPropertyTypeActive ? 1 : 0}>
+      <div data-lenis-prevent className="min-h-0 flex-1 overflow-y-auto overscroll-contain touch-pan-y px-6 pb-6 [scrollbar-width:thin] [scrollbar-color:var(--color-line)_transparent]">
+      <Group label="Property type" first>
         <div className="flex flex-wrap gap-2">
           {propertyTypes.map((pt) => {
-            const active =
-              selectedPropertyType === pt.id ||
-              (!selectedPropertyType && pt.id === "all-homes");
+            const active = selectedPropertyType === pt.id || (!selectedPropertyType && pt.id === "all-homes");
             return (
-              <button
+              <Chip
                 key={pt.id}
-                type="button"
+                active={active}
+                role="radio"
                 onClick={() => onPropertyTypeChange(pt.id === "all-homes" ? "" : pt.id)}
-                className={cn(
-                  "px-3.5 py-1.5 rounded-full text-xs font-bricolage font-medium transition-all cursor-pointer",
-                  active
-                    ? "bg-[#16323C] text-white shadow-xs"
-                    : "bg-white text-[#16323C]/80 border border-neutral-200 hover:border-[#16323C]/40"
-                )}
               >
                 {pt.name}
-              </button>
+              </Chip>
             );
           })}
         </div>
-      </FilterSection>
+      </Group>
 
-      {/* Bedrooms (BHK) */}
-      <FilterSection title="Bedrooms" activeCount={selectedBedrooms > 1 ? 1 : 0}>
-        <div className="grid grid-cols-4 gap-1.5">
-          {BEDROOM_OPTIONS.map((opt) => {
-            const active =
-              opt.value === 1 ? selectedBedrooms <= 1 : selectedBedrooms === opt.value;
-            return (
-              <button
-                key={opt.value}
-                type="button"
-                onClick={() => onBedroomsChange(opt.value)}
-                className={cn(
-                  "py-1.5 px-2 rounded-lg text-xs font-bricolage font-medium text-center transition-all cursor-pointer",
-                  active
-                    ? "bg-[#16323C] text-white shadow-xs"
-                    : "bg-white text-[#16323C]/80 border border-neutral-200 hover:border-[#16323C]/40"
-                )}
-              >
-                {opt.label}
-              </button>
-            );
-          })}
+      <Group label="Bedrooms (BHK)">
+        <div className="flex flex-wrap gap-2">
+          <Chip role="checkbox" active={selectedBhk.length === 0} onClick={() => onBhkChange([])}>
+            Any
+          </Chip>
+          {BHK_OPTIONS.map((n) => (
+            <Chip
+              key={n}
+              role="checkbox"
+              active={selectedBhk.includes(n)}
+              onClick={() =>
+                onBhkChange(
+                  selectedBhk.includes(n)
+                    ? selectedBhk.filter((b) => b !== n)
+                    : [...selectedBhk, n].sort((a, b) => a - b)
+                )
+              }
+            >
+              {n === BHK_MAX ? `${n}+ BHK` : `${n} BHK`}
+            </Chip>
+          ))}
         </div>
-      </FilterSection>
+      </Group>
 
-      {/* Goa Locations */}
       {locations.length > 0 && (
-        <FilterSection title="Goa Locations" activeCount={selectedLocations.length}>
-          {regionLocations.length > 0 && (
-            <div className="mb-3.5">
-              <p className="text-[10px] font-medium uppercase tracking-[0.12em] text-neutral-400 font-bricolage mb-2">
-                Region
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {regionLocations.map((loc) => {
-                  const checked = selectedLocations.includes(loc.id);
-                  return (
-                    <button
-                      key={loc.id}
-                      type="button"
-                      onClick={() => toggleLocation(loc.id)}
-                      className={cn(
-                        "px-3 py-1.5 rounded-full text-xs font-bricolage font-medium transition-all cursor-pointer",
-                        checked
-                          ? "bg-[#16323C] text-white shadow-xs"
-                          : "bg-white text-[#16323C]/80 border border-neutral-200 hover:border-[#16323C]/40"
-                      )}
-                    >
-                      {loc.name}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {neighborhoodLocations.length > 0 && (
-            <div>
-              <p className="text-[10px] font-medium uppercase tracking-[0.12em] text-neutral-400 font-bricolage mb-2">
-                Neighbourhoods
-              </p>
-              <div className="grid grid-cols-2 gap-x-2 gap-y-2">
-                {neighborhoodLocations.map((loc) => {
-                  const checked = selectedLocations.includes(loc.id);
-                  return (
-                    <label
-                      key={loc.id}
-                      className="flex items-center gap-2 cursor-pointer group min-w-0"
-                    >
-                      <span
-                        className={cn(
-                          "flex-shrink-0 w-[15px] h-[15px] rounded-[4px] border flex items-center justify-center transition-colors",
-                          checked
-                            ? "border-[#16323C] bg-[#16323C]"
-                            : "border-neutral-300 bg-white group-hover:border-[#16323C]/60"
-                        )}
-                      >
-                        {checked && (
-                          <svg width="9" height="7" viewBox="0 0 9 7" fill="none">
-                            <path
-                              d="M1 3.5L3.5 6L8 1"
-                              stroke="white"
-                              strokeWidth="1.5"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                            />
-                          </svg>
-                        )}
-                      </span>
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() => toggleLocation(loc.id)}
-                        className="sr-only"
-                      />
-                      <span
-                        className={cn(
-                          "text-[12.5px] font-bricolage truncate",
-                          checked ? "text-[#16323C] font-medium" : "text-neutral-600 group-hover:text-[#16323C]"
-                        )}
-                        title={loc.name}
-                      >
-                        {loc.name}
-                      </span>
-                    </label>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-        </FilterSection>
-      )}
-
-      {/* Collections */}
-      {collections.length > 0 && (
-        <FilterSection title="Collections" activeCount={selectedCollections.length}>
-          <div className="space-y-2">
-            {collections.map((col) => {
-              const checked = selectedCollections.includes(col.id);
-              return (
-                <label
-                  key={col.id}
-                  className="flex items-center gap-2.5 cursor-pointer group"
-                >
-                  <span
-                    className={cn(
-                      "flex-shrink-0 w-[15px] h-[15px] rounded-[4px] border flex items-center justify-center transition-colors",
-                      checked
-                        ? "border-[#16323C] bg-[#16323C]"
-                        : "border-neutral-300 bg-white group-hover:border-[#16323C]/60"
-                    )}
-                  >
-                    {checked && (
-                      <svg width="9" height="7" viewBox="0 0 9 7" fill="none">
-                        <path
-                          d="M1 3.5L3.5 6L8 1"
-                          stroke="white"
-                          strokeWidth="1.5"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        />
-                      </svg>
-                    )}
-                  </span>
-                  <input
-                    type="checkbox"
-                    checked={checked}
-                    onChange={() => toggleCollection(col.id)}
-                    className="sr-only"
-                  />
-                  <span
-                    className={cn(
-                      "text-[13px] font-bricolage",
-                      checked ? "text-[#16323C] font-medium" : "text-neutral-600 group-hover:text-[#16323C]"
-                    )}
-                  >
-                    {col.name}
-                  </span>
-                </label>
-              );
-            })}
+        <Group label="Goa locations">
+          <div className="flex flex-wrap gap-2">
+            {locations.map((loc) => (
+              <Chip
+                key={loc.id}
+                active={selectedLocations.includes(loc.id)}
+                role="checkbox"
+                onClick={() => toggleLocation(loc.id)}
+              >
+                {loc.name}
+              </Chip>
+            ))}
           </div>
-        </FilterSection>
+        </Group>
       )}
+
+      {collections.length > 0 && (
+        <Group label="Collections" last>
+          <div className="flex flex-wrap gap-2">
+            {collections.map((col) => (
+              <Chip
+                key={col.id}
+                active={selectedCollections.includes(col.id)}
+                role="checkbox"
+                onClick={() => toggleCollection(col.id)}
+              >
+                {col.name}
+              </Chip>
+            ))}
+          </div>
+        </Group>
+      )}
+      </div>
     </div>
   );
 }
+
+function Group({ label, children, last, first }: { label: string; children: React.ReactNode; last?: boolean; first?: boolean }) {
+  return (
+    <div className={cn("py-5", !first && "border-t border-[var(--color-line)]", last && "pb-0")}>
+      <p className="mb-3.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--color-muted)]">{label}</p>
+      {children}
+    </div>
+  );
+}
+
+function Chip({
+  active,
+  role,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  role: "radio" | "checkbox";
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      role={role}
+      aria-checked={active}
+      onClick={onClick}
+      className={cn(
+        "inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-[13px] transition-all duration-300 cursor-pointer active:scale-95",
+        active
+          ? "border-[var(--color-ink)] bg-[var(--color-ink)] text-white"
+          : "border-[var(--color-line)] text-[var(--color-ink-soft)] hover:border-[var(--color-ink)]/40 hover:text-[var(--color-ink)]"
+      )}
+    >
+      {active && role === "checkbox" && <Check className="w-3.5 h-3.5" />}
+      {children}
+    </button>
+  );
+}
+

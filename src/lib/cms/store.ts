@@ -113,7 +113,16 @@ export async function updateCmsSectionContent(input: {
   for (const field of section.fields) {
     const raw = parsed.data[field.key] ?? "";
     const asString = String(raw ?? "");
-    const value = field.type === "image" || field.type === "url" ? sanitizeOptionalUrl(asString) : sanitizePlainText(asString);
+    const value =
+      field.type === "gallery"
+        ? asString
+            .split(/\r?\n/)
+            .map((line) => sanitizeOptionalUrl(line))
+            .filter(Boolean)
+            .join("\n")
+        : field.type === "image" || field.type === "url"
+          ? sanitizeOptionalUrl(asString)
+          : sanitizePlainText(asString);
 
     await PageContent.findOneAndUpdate(
       { pageId: page._id, sectionKey: section.key, fieldKey: field.key },
